@@ -63,12 +63,21 @@ $backupTime = (string) rescue(fn () => app(App\Settings\BackupSettings::class)->
 $backupTime = preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $backupTime) === 1 ? $backupTime : '02:30';
 [$backupHour, $backupMinute] = array_map('intval', explode(':', $backupTime));
 $cleanTime = sprintf('%02d:%02d', ($backupHour + intdiv($backupMinute + 30, 60)) % 24, ($backupMinute + 30) % 60);
-Schedule::command('backup:run --disable-notifications')->dailyAt($backupTime)->timezone('Asia/Dubai')
-    ->when(fn (): bool => (bool) rescue(fn () => app(App\Settings\BackupSettings::class)->enabled, true, report: false))
-    ->name('backup-run')->withoutOverlapping();
-Schedule::command('backup:clean --disable-notifications')->dailyAt($cleanTime)->timezone('Asia/Dubai')
-    ->when(fn (): bool => (bool) rescue(fn () => app(App\Settings\BackupSettings::class)->enabled, true, report: false))
-    ->name('backup-clean')->withoutOverlapping();
-Schedule::command('health:schedule-check-heartbeat')->everyMinute()->name('health-schedule-heartbeat');
-Schedule::command('health:queue-check-heartbeat')->everyMinute()->name('health-queue-heartbeat');
-Schedule::command('health:check --no-notification')->everyFiveMinutes()->name('health-check')->withoutOverlapping();
+// They run inside the scheduler's own process (Artisan::call, not Schedule::command): the production host disables
+// proc_open, so a command in a process of its own cannot start there. The dump itself needs proc_open too: without it
+// the backup is left to the server's own nightly mysqldump (docs/launch/production-launch-checklist.md section 10).
+$run = fn (string $command, array $options = []) => function () use ($command, $options): void {
+    if (($code = Artisan::call($command, $options)) !== 0) {
+        report(new RuntimeException("Scheduled {$command} failed (exit code {$code}): ".trim(Artisan::output())));
+    }
+};
+$backupOn = fn (): bool => (bool) rescue(fn () => app(App\Settings\BackupSettings::class)->enabled, true, report: false);
+Schedule::call($run('backup:run', ['--disable-notifications' => true]))->name('backup-run')
+    ->dailyAt($backupTime)->timezone('Asia/Dubai')->withoutOverlapping()
+    ->when(fn (): bool => App\Health\BackupFiles::canRun() && $backupOn());
+Schedule::call($run('backup:clean', ['--disable-notifications' => true]))->name('backup-clean')
+    ->dailyAt($cleanTime)->timezone('Asia/Dubai')->withoutOverlapping()
+    ->when(fn (): bool => App\Health\BackupFiles::canRun() && $backupOn());
+Schedule::call($run('health:schedule-check-heartbeat'))->name('health-schedule-heartbeat')->everyMinute();
+Schedule::call($run('health:queue-check-heartbeat'))->name('health-queue-heartbeat')->everyMinute();
+Schedule::call($run('health:check', ['--no-notification' => true]))->name('health-check')->everyFiveMinutes()->withoutOverlapping();

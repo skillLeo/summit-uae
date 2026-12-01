@@ -7,6 +7,7 @@ use App\Filament\Cms\Pages\System\ActivityLog;
 use App\Filament\Cms\Pages\System\Backups;
 use App\Filament\Cms\Pages\System\Health;
 use App\Filament\Cms\Pages\System\SystemLabels;
+use App\Health\LastBackupCheck;
 use App\Models\Content\Guide;
 use App\Models\User;
 use App\Settings\BackupSettings;
@@ -249,5 +250,45 @@ final class SystemScreensTest extends TestCase
         $this->assertSame('ok', $rows['schedule']['status']);
         $this->assertSame('ok', $rows['backup']['status']);
         $page->assertSee((string) __('system.health.status.ok'));
+    }
+
+    /** Production (owner, 2026-12-01): cron makes the dumps; the screen offers none and the health check reads them. */
+    public function test_the_servers_own_nightly_dumps_replace_the_apps_backups(): void
+    {
+        $folder = sys_get_temp_dir().'/summit-backups-'.uniqid();
+        mkdir($folder);
+        config(['health.summit.backup_server_folder' => $folder]);
+        try {
+            $this->assertSame('backup_none', (new LastBackupCheck)->run()->meta['message']);
+
+            file_put_contents($folder.'/summit-db-20261130-223000.sql.gz', str_repeat('x', 2048));
+            touch($folder.'/summit-db-20261130-223000.sql.gz', now()->subHours(5)->getTimestamp());
+            file_put_contents($folder.'/summit-db-backup.log', 'newer, but not a dump');
+            file_put_contents($folder.'/code-20261201.tgz', 'newer, but not a dump');
+            $result = (new LastBackupCheck)->run();
+            $this->assertSame('ok', (string) $result->status);
+            $this->assertSame(5, $result->meta['params']['hours']);
+
+            touch($folder.'/summit-db-20261130-223000.sql.gz', now()->subHours(60)->getTimestamp());
+            $this->assertSame('warning', (string) (new LastBackupCheck)->run()->status);
+            touch($folder.'/summit-db-20261130-223000.sql.gz', now()->subHours(100)->getTimestamp());
+            $this->assertSame('failed', (string) (new LastBackupCheck)->run()->status);
+
+            $this->actingAs($this->staff(['backups.view', 'backups.create']));
+            $this->get('/admin/system/backups')->assertOk()->assertSee($folder)->assertDontSee('summit-db-20261130-223000.sql.gz');
+            Livewire::test(Backups::class)->assertActionHidden('runBackup')->assertActionHidden('schedule');
+            try {
+                Backups::run();
+                $this->fail('no backup of its own');
+            } catch (HttpException $e) {
+                $this->assertSame(404, $e->getStatusCode());
+            }
+        } finally {
+            array_map('unlink', glob($folder.'/*'));
+            rmdir($folder);
+        }
+
+        config(['health.summit.backup_server_folder' => '']);
+        Livewire::test(Backups::class)->assertActionVisible('runBackup')->assertActionVisible('schedule');
     }
 }

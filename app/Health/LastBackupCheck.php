@@ -9,7 +9,8 @@ use Spatie\Health\Checks\Result;
 /**
  * Last backup: the newest backup on the backup disk (App\Health\BackupFiles::all()). Warning when
  * there is none or the newest is older than 48 hours, failed from 96 hours (config health.summit); a warning too
- * while the daily backup is switched off on the Backups screen.
+ * while the daily backup is switched off on the Backups screen. Where the server makes its own nightly dumps
+ * (BackupFiles::serverFolder()), the newest of those counts instead.
  */
 final class LastBackupCheck extends Check
 {
@@ -17,9 +18,10 @@ final class LastBackupCheck extends Check
 
     public function run(): Result
     {
-        $files = BackupFiles::all();
+        $server = BackupFiles::serverFolder() !== null;
+        $files = $server ? BackupFiles::server() : BackupFiles::all();
         $newest = $files[0] ?? null;
-        $scheduled = (bool) rescue(fn () => app(BackupSettings::class)->enabled, true, report: false);
+        $scheduled = $server || (bool) rescue(fn () => app(BackupSettings::class)->enabled, true, report: false);
         if ($newest === null) {
             return Outcome::warning('backup_none');
         }

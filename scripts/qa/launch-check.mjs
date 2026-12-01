@@ -29,8 +29,8 @@
  *   sitemap     production host only, every page once with <lastmod> and its alternates, no Legal Translation or
  *               Powers of Attorney address
  *   robots      production: exactly the client's text; staging: no Sitemap line and every page sends noindex
- *   analytics   production: Google's gtm.js?id=G-YDERNR1R8D exactly once per page, after the consent default, no
- *               gtag('config'); staging: no tag at all
+ *   analytics   production: one loader of gtm.js?id=G-YDERNR1R8D per page (it runs only after Accept), no Google
+ *               element in the HTML, no gtag('config'); staging or --ga=off: nothing of Google at all
  *   mobile      360, 375, 390, 414, 430 px: no sideways scrolling; tap targets >= 44 px (inline text links and the
  *               sample documents excepted); text >= 13 px; no console error; the menu, the language menu, the
  *               consent bar and the WhatsApp buttons work (EN, AR, RU)
@@ -206,13 +206,15 @@ for (const path of paths) {
     }
 
     // analytics
-    const tags = (html.match(new RegExp(`googletagmanager\\.com/gtm\\.js\\?id=${GA}`, 'g')) || []).length;
+    // The tag loads only after Accept: the page holds one loader with the ID and no Google element at all.
+    const loaders = html.split(`})('${GA}');`).length - 1;
     if (MODE === 'production' && args.ga !== 'off') {
-        if (tags !== 1) fail('analytics', path, `${tags} Google tags (expected exactly 1)`);
-        const consent = html.indexOf("'consent', 'default'") >= 0 ? html.indexOf("'consent', 'default'") : html.indexOf('"consent","default"');
-        if (consent < 0 || consent > html.indexOf('googletagmanager.com/gtm.js')) fail('analytics', path, 'the consent default is not before the tag');
+        if (loaders !== 1) fail('analytics', path, `${loaders} Google tag loaders (expected exactly 1)`);
+        if (/<(script|link|img|iframe)\b[^>]*(google|gtm\.js)/i.test(html)) fail('analytics', path, 'a Google element in the page (the tag must wait for Accept)');
+        const consent = html.indexOf("'consent', 'default'");
+        if (consent < 0 || consent > html.indexOf('googletagmanager.com/gtm.js')) fail('analytics', path, 'the consent default is not before the loader');
         if (/gtag\(\s*['"]config['"]/.test(html)) fail('analytics', path, "gtag('config') present (Google's snippet has none)");
-    } else if (tags || /googletagmanager/.test(html)) fail('analytics', path, 'a Google tag on the test site');
+    } else if (loaders || /googletagmanager/.test(html)) fail('analytics', path, 'a Google tag where there must be none');
     tick('analytics');
 }
 // hreflang reciprocity and targets

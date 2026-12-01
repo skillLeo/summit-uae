@@ -1,16 +1,17 @@
 /**
  * Google Analytics 4: the consent bar and the events (docs/briefs/design2-only-black-header-ga4.md C4, C5). Does
- * nothing unless the page printed the tag (resources/views/designs/d2/partials/analytics.blade.php defines
- * window.gtag: production, a valid measurement ID, a public page, nobody signed in).
+ * nothing unless the page printed the loader (resources/views/designs/d2/partials/analytics.blade.php defines
+ * window.summitGa: production, a valid measurement ID, a public page, nobody signed in).
  *
- * Consent (d2::partials.consent, [data-consent]): analytics starts denied (the tag's consent default). Without a stored
- * choice the bar shows; the footer's "Privacy Settings" button ([data-consent-open]) shows it again and moves focus to
- * its title, Escape closes it then and focus returns to the button. "Accept Optional Tools" →
- * gtag('consent', 'update', { analytics_storage: 'granted' }); "Reject Optional Tools" → 'denied' and the _ga cookies
- * are deleted. Ad storage, ad user data and ad personalisation are never granted. The choice is a first-party cookie
- * (summit_consent=granted|denied, 6 months, SameSite=Lax, Secure on https), read again by the tag on the next page
- * before its first hit. A choice that cannot be stored (cookies blocked) grants nothing, keeps the bar and says so in
- * the approved failure message; a stored one closes the bar with the approved saved message (a toast).
+ * Consent (d2::partials.consent, [data-consent]): Google's tag is not loaded before the visitor accepts (owner,
+ * 2026-12-01). Without a stored choice the bar shows; the footer's "Privacy Settings" button ([data-consent-open])
+ * shows it again and moves focus to its title, Escape closes it then and focus returns to the button. "Accept Optional
+ * Tools" → summitGa.start(); "Reject Optional Tools" → summitGa.stop() (a tag that already runs sends nothing more) and
+ * the _ga cookies are deleted. The choice is a first-party cookie (summit_consent=granted|denied, 6 months,
+ * SameSite=Lax, Secure on https), read again by the loader on the next page; another open tab stops as soon as it is
+ * looked at again. A choice that cannot be stored (cookies blocked) loads nothing, keeps the bar and says so in the
+ * approved failure message; a stored one closes the bar with the approved saved message (a toast).
+ * Without consent no event is recorded, so nothing from before Accept is sent afterwards.
  *
  * Events, each once per action and with exactly these parameters (never a name, number, address, message, input,
  * result, amount or reference):
@@ -134,7 +135,10 @@ export function settle(report, ms = SETTLE_MS, timers = { set: (fn, t) => window
     };
 }
 
+const consented = () => storedConsent(document.cookie) === 'granted';
+
 function track(name, params) {
+    if (!consented()) return;
     try {
         window.gtag('event', name, params);
     } catch {
@@ -174,12 +178,13 @@ function bindConsent() {
             /* reported below */
         }
         if (storedConsent(document.cookie) !== value) {
-            if (value === 'denied') window.gtag('consent', 'update', { analytics_storage: 'denied' });
+            window.summitGa.stop();
             if (bar.dataset.consentFailed) toast(bar.dataset.consentFailed, { tone: 'danger' });
             return;
         }
-        window.gtag('consent', 'update', { analytics_storage: value });
+        if (value === 'granted') window.summitGa.start();
         if (value === 'denied') {
+            window.summitGa.stop();
             for (const name of gaCookieNames(document.cookie)) {
                 for (const domain of cookieDomains(window.location.hostname)) {
                     document.cookie = `${name}=; Max-Age=0; Path=/${domain ? `; Domain=${domain}` : ''}${secure ? '; Secure' : ''}`;
@@ -249,8 +254,14 @@ function bindCalculators() {
 }
 
 export default function analytics() {
-    if (typeof window.gtag !== 'function') return;
+    if (typeof window.summitGa?.start !== 'function') return;
     bindConsent();
+    // Rejected (or cleared) in another tab, or a page restored from the back/forward cache: silent from now on.
+    const follow = () => {
+        if (!consented()) window.summitGa.stop();
+    };
+    document.addEventListener('visibilitychange', follow);
+    window.addEventListener('pageshow', follow);
     bindLinks();
     bindCalculators();
 }

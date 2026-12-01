@@ -61,12 +61,26 @@ class Backups extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return (string) __('system.backups.subheading');
+        return (string) __(BackupFiles::serverFolder() !== null ? 'system.backups.server.subheading' : 'system.backups.subheading');
     }
 
-    /** @return array{enabled: bool, time: string, next: ?string, location: string, count: int, total: string} */
+    /** @return array{server: bool, enabled: bool, time: string, next: ?string, location: string, count: int, total: string, newest: ?string} */
     public function getSchedule(): array
     {
+        if (($folder = BackupFiles::serverFolder()) !== null) {
+            $files = BackupFiles::server();
+
+            return [
+                'server' => true,
+                'enabled' => true,
+                'time' => '',
+                'next' => null,
+                'location' => $folder,
+                'count' => count($files),
+                'total' => "\u{2066}".DiskSpaceCheck::size(array_sum(array_column($files, 'size')))."\u{2069}",
+                'newest' => $files === [] ? null : SystemLabels::dubai(Carbon::createFromTimestamp($files[0]['modified']), 'j M Y, H:i'),
+            ];
+        }
         $settings = self::settings();
         $files = BackupFiles::all();
         $next = null;
@@ -80,6 +94,8 @@ class Backups extends Page implements HasTable
         }
 
         return [
+            'server' => false,
+            'newest' => null,
             'enabled' => $settings['enabled'],
             'time' => $settings['time'],
             'next' => $next,
@@ -108,7 +124,7 @@ class Backups extends Page implements HasTable
                 ->label((string) __('system.backups.schedule.edit'))
                 ->icon(Heroicon::OutlinedClock)
                 ->color('gray')
-                ->visible(fn (): bool => CmsAccess::can('backups', 'create'))
+                ->visible(fn (): bool => BackupFiles::serverFolder() === null && CmsAccess::can('backups', 'create'))
                 ->authorize(fn (): bool => CmsAccess::can('backups', 'create'))
                 ->modalHeading((string) __('system.backups.schedule.heading'))
                 ->modalDescription((string) __('system.backups.schedule.description'))
@@ -128,7 +144,7 @@ class Backups extends Page implements HasTable
             Action::make('runBackup')
                 ->label((string) __('system.backups.run'))
                 ->icon(Heroicon::OutlinedPlay)
-                ->visible(fn (): bool => CmsAccess::can('backups', 'create'))
+                ->visible(fn (): bool => BackupFiles::canRun() && CmsAccess::can('backups', 'create'))
                 ->authorize(fn (): bool => CmsAccess::can('backups', 'create'))
                 ->requiresConfirmation()
                 ->modalHeading((string) __('system.backups.run_heading'))
@@ -194,8 +210,8 @@ class Backups extends Page implements HasTable
             ])
             ->paginated(false)
             ->emptyStateIcon(Heroicon::OutlinedCircleStack)
-            ->emptyStateHeading((string) __('system.backups.empty'))
-            ->emptyStateDescription((string) __('system.backups.empty_body'));
+            ->emptyStateHeading((string) __(BackupFiles::serverFolder() !== null ? 'system.backups.server.empty' : 'system.backups.empty'))
+            ->emptyStateDescription((string) __(BackupFiles::serverFolder() !== null ? 'system.backups.server.empty_body' : (BackupFiles::canRun() ? 'system.backups.empty_body' : 'system.backups.empty_body_wait')));
     }
 
     // ------------------------------------------------------------------ actions (also used by the tests)
@@ -203,6 +219,7 @@ class Backups extends Page implements HasTable
     public static function run(): string
     {
         abort_unless(CmsAccess::can('backups', 'create'), 403);
+        abort_unless(BackupFiles::canRun(), 404);
         try {
             $file = BackupFiles::run();
         } catch (RuntimeException $e) {

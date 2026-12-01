@@ -5,6 +5,7 @@ namespace Tests\Feature\Cms;
 use App\Content\Cms\CopySource;
 use App\Models\Content\Page;
 use App\Settings\ContentSettings;
+use App\Support\SiteUrl;
 use Database\Seeders\ContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -84,5 +85,24 @@ final class PendingCopyTest extends TestCase
         $html = $this->home('en');
         $this->assertStringContainsString('id="start"', $html, 'approved: shown');
         $this->assertStringNotContainsString('id="anatomy"', $html, 'still pending: hidden');
+    }
+
+    /** Owner, 2026-12-01: no link leads to a section the home does not show; the approved situations stay as text. */
+    public function test_links_to_the_navigator_follow_the_section(): void
+    {
+        foreach ([false, true] as $shown) {
+            $this->showPending($shown);
+            foreach (['en', 'ar', 'ru'] as $locale) {
+                foreach (array_keys(config('summit.services')) as $code) {
+                    app()->setLocale($locale);
+                    $situations = array_values(content()->service($code, $locale)['situations'] ?? []);
+                    $html = (string) $this->get(SiteUrl::service($code, $locale))->assertOk()->getContent();
+                    $links = preg_match_all('/href="[^"]*[?#&]navigator\b/', $html);
+                    $this->assertSame($shown ? count($situations) : 0, $links, "{$code} {$locale}");
+                    $this->assertSame($shown, str_contains($html, e(d2p('service_page.situation_open'))), "{$code} {$locale}");
+                    $this->assertSame(count($situations), substr_count($html, 'data-situation="'), "{$code} {$locale}: the text stays");
+                }
+            }
+        }
     }
 }

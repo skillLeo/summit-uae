@@ -164,6 +164,9 @@ return [
         // last backup: warning when the newest backup is older than this many hours, failed from the second
         'backup_warning_hours' => (int) env('HEALTH_BACKUP_WARNING_HOURS', 48),
         'backup_failed_hours' => (int) env('HEALTH_BACKUP_FAILED_HOURS', 96),
+        // the folder of the server's own nightly dumps (summit-db-*.sql.gz, made by cron without PHP), when it has them:
+        // the "last backup" check reads them and the Backups screen offers no backup of its own. Empty: the app's backups
+        'backup_server_folder' => (string) env('SUMMIT_BACKUP_FOLDER', ''),
         // queue: the heartbeat job (every minute) must have run within this many minutes
         'queue_max_minutes' => (int) env('HEALTH_QUEUE_MAX_MINUTES', 5),
         // scheduler: the heartbeat command (every minute) must have run within this many minutes

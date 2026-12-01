@@ -159,6 +159,16 @@ return [
         'deleted' => 'Backup deleted',
         'empty' => 'No backups yet',
         'empty_body' => 'Run a backup now, or wait for the daily backup.',
+        'empty_body_wait' => 'Wait for the daily backup.',
+        // Where the server makes its own nightly dumps (SUMMIT_BACKUP_FOLDER).
+        'server' => [
+            'subheading' => 'Copies of the database, made by the server every night.',
+            'daily' => 'Made by the server every night',
+            'newest' => 'Newest backup',
+            'contents' => 'Database only (uploaded media is not included)',
+            'empty' => 'The backups are kept on the server',
+            'empty_body' => 'They are not listed or downloaded here. The folder and the newest backup are shown above.',
+        ],
 
         'column' => [
             'date' => 'Made',

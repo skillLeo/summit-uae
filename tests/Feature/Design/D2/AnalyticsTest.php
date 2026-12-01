@@ -47,13 +47,16 @@ final class AnalyticsTest extends TestCase
     private function assertTag(TestResponse $response, string $id = self::ID): string
     {
         $html = (string) $response->getContent();
-        $this->assertSame(1, substr_count($html, 'https://www.googletagmanager.com/gtm.js?id='.$id.'"'), 'one Google tag with the ID');
+        // The loader only: nothing in the HTML makes the browser contact Google (it starts after Accept).
+        $this->assertSame(1, substr_count($html, "})('{$id}');"), 'one loader with the ID');
+        $this->assertSame(1, substr_count($html, 'googletagmanager'), 'the address appears in the loader only');
+        $this->assertDoesNotMatchRegularExpression('/<(script|link|img|iframe)\b[^>]*(google|gtm\.js)/i', $html, 'no Google element in the page');
         $this->assertStringNotContainsString("gtag('config'", $html, 'the Google tag initialises itself: no config call, one page_view');
-        $this->assertSame(1, substr_count($html, "gtag('js', new Date());"), 'Google\'s snippet once');
-        $this->assertLessThan(strpos($html, 'gtm.js?id='), strpos($html, "gtag('consent', 'default'"), 'consent defaults before the tag');
+        $this->assertSame(1, substr_count($html, "gtag('js', new Date());"));
         $this->assertStringContainsString("gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });", $html);
-        $this->assertMatchesRegularExpression('/<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id='.$id.'" nonce="[^"]+"><\/script>\s*<script nonce="[^"]+">/', $html, 'the scripts carry the CSP nonce');
-        $this->assertSame(3, preg_match_all('/<script[^>]* nonce="[^"]+"/', substr($html, (int) strpos($html, "gtag('consent', 'default'") - 400, 4000)), 'the consent script and both of Google\'s');
+        $this->assertSame(1, substr_count($html, 'window.summitGa.start()'), 'started once, for a stored consent only');
+        $this->assertStringContainsString('if (/(?:^|;\s*)summit_consent=granted(?:;|$)/.test(document.cookie)) { window.summitGa.start(); }', $html);
+        $this->assertMatchesRegularExpression('/<script nonce="[^"]+">\s*window\.dataLayer/', $html, 'the script carries the CSP nonce');
         $csp = (string) $response->headers->get('Content-Security-Policy');
         $this->assertMatchesRegularExpression("/script-src [^;]*https:\/\/www\.googletagmanager\.com/", $csp);
         $this->assertMatchesRegularExpression("/connect-src [^;]*https:\/\/\*\.google-analytics\.com [^;]*https:\/\/\*\.analytics\.google\.com/", $csp);

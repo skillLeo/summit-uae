@@ -14,8 +14,8 @@
  * Every other request to another host is blocked. --real-gtag loads Google's real gtag.js instead (network needed)
  * and checks the _ga cookie itself: none before Accept or after Reject, one after Accept.
  *
- * Checks: an untouched bar and Reject leave consent denied (no granted update, no _ga cookie, ad storage never
- * granted); Accept grants analytics storage only, is stored 6 months and applied before the first hit of the next
+ * Checks: an untouched bar and Reject send nothing to Google (no tag, no request, no event, no _ga cookie); Accept
+ * loads the tag once and grants analytics storage only, is stored 6 months and applied before the first hit of the next
  * page; Reject after Accept deletes the _ga cookies; the footer's Privacy Settings button reopens the bar (focus on its
  * title, Escape closes it, focus returns); page_location has no query except utm_*; whatsapp_click, phone_click,
  * email_click, language_change and calculator_used fire once each with exactly their parameters; the bar never covers
@@ -53,8 +53,10 @@ async function context({ width = 1440, locale = 'en' } = {}) {
         locale,
         reducedMotion: 'reduce',
     });
+    ctx.google = []; // every request to a Google host, in order
     await ctx.route('**/*', (route) => {
         const url = new URL(route.request().url());
+        if (/(^|\.)(google|googletagmanager|google-analytics|doubleclick|googleadservices|googlesyndication)\.[a-z.]+$/.test(url.hostname)) ctx.google.push(url.href);
         if (url.origin === new URL(BASE).origin) return route.continue();
         if (url.hostname === 'www.googletagmanager.com' && url.pathname === '/gtm.js') {
             return REAL ? route.continue() : route.fulfill({ status: 200, contentType: 'application/javascript', body: STUB });
@@ -110,7 +112,7 @@ const neverAdGranted = (entries) =>
     const { page, errors } = await open(ctx, '/en/?name=Jane&phone=0501234567&utm_source=newsletter&utm_campaign=autumn#faq');
     let entries = await layer(page);
     const consent = consentCalls(entries);
-    check('tag: gtag.js requested and the stub ran', REAL || (await page.evaluate(() => window.__gtagStub === 1)));
+    check('untouched: no request to Google, no tag in the page', ctx.google.length === 0 && (await page.locator('script[src*="google"]').count()) === 0, ctx.google.join(' '));
     check(
         'consent default: everything denied, first',
         entries[0]?.[0] === 'consent' &&
@@ -129,6 +131,8 @@ const neverAdGranted = (entries) =>
     );
     check('set: Google signals and ad personalisation signals off', fields?.[1]?.allow_google_signals === false && fields?.[1]?.allow_ad_personalization_signals === false);
     check('untouched: bar shown', await page.locator('[data-consent]').isVisible());
+    await page.evaluate(() => document.querySelector('.d2-footer a[href^="https://wa.me/"]').click());
+    check('untouched: no event is recorded', !(await layer(page)).some((e) => e[0] === 'event'));
     check('untouched: no _ga and no summit_consent cookie', (await gaCookies(ctx)).length === 0 && !(await cookies(ctx)).summit_consent);
 
     const axe = await new AxeBuilder({ page }).include('#consent').analyze();
@@ -140,8 +144,7 @@ const neverAdGranted = (entries) =>
     await page.locator('[data-consent-choice="denied"]').click();
     await page.waitForTimeout(300);
     entries = await layer(page);
-    const last = consentCalls(entries).at(-1);
-    check('Reject: consent update denied (analytics only)', JSON.stringify(last) === JSON.stringify(['consent', 'update', { analytics_storage: 'denied' }]));
+    check('Reject: no consent update, the tag was never started', consentCalls(entries).length === 1 && !entries.some((e) => e[0] === 'js'));
     check('Reject: never granted', !consentCalls(entries).some((e) => e[2]?.analytics_storage === 'granted') && neverAdGranted(entries));
     check('Reject: bar hidden', !(await page.locator('[data-consent]').isVisible()));
     const stored = (await cookies(ctx)).summit_consent;
@@ -153,6 +156,9 @@ const neverAdGranted = (entries) =>
     const next = await open(ctx, '/en/contact/');
     entries = await layer(next.page);
     check('Reject, next page: bar stays closed, consent stays denied', !(await next.page.locator('[data-consent]').isVisible()) && consentCalls(entries).length === 1);
+    await next.page.evaluate(() => document.querySelector('a[href^="https://wa.me/"]').click());
+    await next.page.waitForTimeout(500);
+    check('Reject: nothing went to Google, on this page or the next, and no event is recorded', ctx.google.length === 0 && !(await layer(next.page)).some((e) => e[0] === 'event'), ctx.google.join(' '));
     check('no console errors (CSP included)', errors.length === 0 && next.errors.length === 0, [...errors, ...next.errors].join(' | '));
     await ctx.close();
 }
@@ -165,6 +171,7 @@ const neverAdGranted = (entries) =>
     await page.waitForTimeout(300);
     let entries = await layer(page);
     check('Accept: consent update granted for analytics storage only', JSON.stringify(consentCalls(entries).at(-1)) === JSON.stringify(['consent', 'update', { analytics_storage: 'granted' }]));
+    check('Accept: the tag is loaded now, once', ctx.google.filter((u) => u.includes('/gtm.js?id=')).length === 1 && (REAL || (await page.evaluate(() => window.__gtagStub === 1))), ctx.google.join(' '));
     check('Accept: ad storage, ad user data, ad personalisation never granted', neverAdGranted(entries));
     const stored = (await cookies(ctx)).summit_consent;
     check('Accept: stored as summit_consent=granted, ~6 months', stored?.value === 'granted' && stored.expires * 1000 - Date.now() > 180 * 864e5);
@@ -199,10 +206,15 @@ const neverAdGranted = (entries) =>
     await next.page.keyboard.press('Tab');
     const focused = await next.page.evaluate(() => document.activeElement?.getAttribute('data-consent-choice'));
     check('keyboard: Tab from the title reaches the buttons', focused === 'denied' || focused === 'granted', String(focused));
+    const sent = ctx.google.length;
     await next.page.locator('[data-consent-choice="denied"]').click();
     await next.page.waitForTimeout(REAL ? 1500 : 300);
+    await next.page.evaluate(() => document.querySelector('a[href^="https://wa.me/"]').click());
+    await next.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await next.page.waitForTimeout(REAL ? 6000 : 500);
     entries = await layer(next.page);
-    check('Reject after Accept: consent update denied', JSON.stringify(consentCalls(entries).at(-1)) === JSON.stringify(['consent', 'update', { analytics_storage: 'denied' }]));
+    check('Reject after Accept: the tag is disabled and no event is recorded', (await next.page.evaluate(() => Object.keys(window).some((k) => k.startsWith('ga-disable-') && window[k] === true))) && !entries.some((e) => e[0] === 'event'));
+    check('Reject after Accept: nothing more goes to Google', ctx.google.length === sent, ctx.google.slice(sent).join(' '));
     check('Reject after Accept: _ga cookies deleted', (await gaCookies(ctx)).length === 0, (await gaCookies(ctx)).join(','));
     check('Reject after Accept: focus back on Privacy Settings', await next.page.evaluate(() => document.activeElement?.hasAttribute('data-consent-open')));
     check('no console errors', errors.length === 0 && next.errors.length === 0, [...errors, ...next.errors].join(' | '));
@@ -299,7 +311,7 @@ for (const locale of ['en', 'ar', 'ru']) {
             await fab.click();
             await page.waitForTimeout(150);
             const list = events(await layer(page), 'whatsapp_click');
-            check(`${locale} 390: whatsapp_click {link_location: floating} once`, list.length === before + 1 && JSON.stringify(list.at(-1)[2]) === JSON.stringify({ link_location: 'floating' }));
+            check(`${locale} 390: no event without a choice`, list.length === before && ctx.google.length === 0);
             await page.screenshot({ path: path.join(OUT, `consent-${locale}-${width}-fab.png`) });
             const heights = await page.$$eval('[data-consent-choice]', (els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
             check(`${locale} 390: buttons are 48 px touch targets and equal`, heights[0] >= 48 && heights[0] === heights[1], String(heights));

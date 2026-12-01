@@ -7,7 +7,9 @@
             <div class="slc-system-facts__item">
                 <dt>{{ __('system.backups.schedule.daily') }}</dt>
                 <dd>
-                    @if ($schedule['enabled'])
+                    @if ($schedule['server'])
+                        <span>{{ __('system.backups.server.daily') }}</span>
+                    @elseif ($schedule['enabled'])
                         <x-filament::badge color="success" icon="heroicon-m-check-circle">{{ __('system.backups.schedule.on') }}</x-filament::badge>
                         <span class="slc-system-figures">{{ __('system.backups.schedule.at', ['time' => $schedule['time']]) }}</span>
                     @else
@@ -21,9 +23,15 @@
                     <dd class="slc-system-figures">{{ $schedule['next'] }}</dd>
                 </div>
             @endif
+            @if ($schedule['newest'] !== null)
+                <div class="slc-system-facts__item">
+                    <dt>{{ __('system.backups.server.newest') }}</dt>
+                    <dd class="slc-system-figures">{{ $schedule['newest'] }}</dd>
+                </div>
+            @endif
             <div class="slc-system-facts__item">
                 <dt>{{ __('system.backups.schedule.contents') }}</dt>
-                <dd>{{ __('system.backups.schedule.contents_value') }}</dd>
+                <dd>{{ __($schedule['server'] ? 'system.backups.server.contents' : 'system.backups.schedule.contents_value') }}</dd>
             </div>
             <div class="slc-system-facts__item">
                 <dt>{{ __('system.backups.schedule.location') }}</dt>

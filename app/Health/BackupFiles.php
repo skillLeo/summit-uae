@@ -58,6 +58,41 @@ final class BackupFiles
         return $out;
     }
 
+    /** The folder of the server's own nightly dumps (config health.summit.backup_server_folder), or null. */
+    public static function serverFolder(): ?string
+    {
+        $folder = rtrim((string) config('health.summit.backup_server_folder', ''), '/');
+
+        return $folder !== '' ? $folder : null;
+    }
+
+    /**
+     * The server's own dumps (names, sizes and times only; never read or offered as a download), newest first.
+     *
+     * @return list<array{name: string, size: int, modified: int}>
+     */
+    public static function server(): array
+    {
+        $folder = self::serverFolder();
+        $out = [];
+        foreach ($folder === null ? [] : (@glob($folder.'/summit-db-*.sql.gz') ?: []) as $path) {
+            $size = @filesize($path);
+            $modified = @filemtime($path);
+            if ($size !== false && $modified !== false) {
+                $out[] = ['name' => basename($path), 'size' => $size, 'modified' => $modified];
+            }
+        }
+        usort($out, fn ($a, $b) => [$b['modified'], $b['name']] <=> [$a['modified'], $a['name']]);
+
+        return $out;
+    }
+
+    /** Whether the app can make a backup itself: the dump needs a process, and the server does not make its own. */
+    public static function canRun(): bool
+    {
+        return self::serverFolder() === null && function_exists('proc_open');
+    }
+
     /** @return array{key: string, name: string, path: string, size: int, modified: int}|null */
     public static function find(string $name): ?array
     {
