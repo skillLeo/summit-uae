@@ -14,6 +14,13 @@
     line-height: var(--lh-ui);
   }
 
+  /* A stand-alone link: a 44 px tall target (launch check, 2026-11-30). */
+  .tool-link > .link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
   /* Inside a block that spaces its children itself (a service page section: 24 px), its gap is the space. */
   .svc-sec > .tool-link {
     margin-block-start: 0;

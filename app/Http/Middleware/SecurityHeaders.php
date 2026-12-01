@@ -139,7 +139,10 @@ final class SecurityHeaders
     {
         if ($request->isSecure()) {
             $csp[] = 'upgrade-insecure-requests';
-            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            // SUMMIT_HSTS=false holds it back on launch day until SSL is confirmed on every host (launch notes).
+            if (config('summit.hsts', true)) {
+                $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            }
         }
 
         $response->headers->set('Content-Security-Policy', implode('; ', $csp));

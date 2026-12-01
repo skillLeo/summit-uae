@@ -121,6 +121,17 @@ final class ActivityLogging
         self::write($event, $user, null, [], $changes);
     }
 
+    /**
+     * An account change made from the server's console (summit:create-admin, summit:reset-password): no causer, the
+     * channel says where it came from. Never a password or a secret.
+     *
+     * @param  array<string, mixed>  $properties
+     */
+    public static function console(string $event, User $user, array $properties = []): void
+    {
+        self::write($event, $user, null, ['via' => 'console'] + $properties);
+    }
+
     /** @param  mixed  $rolesOrIds  ids, a Role, or a list of them (spatie/laravel-permission) */
     public static function roles(Model $model, mixed $rolesOrIds, string $event): void
     {

@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Client PDF item 26: schema.org JSON-LD on every current page, matching the visible page: the organisation
- * (LegalService: brand, logo, telephone +971524666191, e-mail, country AE, languages; no address, rating, review or
+ * (Organization, never a LocalBusiness type such as LegalService: brand, logo, telephone +971524666191, e-mail, country AE, languages; no address, rating, review or
  * opening hours), the website, the page, the visible breadcrumb trail, FAQPage only where the questions are shown,
  * Article for the Resources page's guides, Service on a practice-area page. The script carries the CSP nonce and cannot
  * be closed by a text.
@@ -76,7 +76,7 @@ final class StructuredDataTest extends TestCase
                 $path = "/{$locale}/{$page['path']}";
                 [$data] = $this->ld($path);
                 $this->assertSame('https://schema.org', $data['@context']);
-                $org = $this->node($data, 'LegalService');
+                $org = $this->node($data, 'Organization');
                 $this->assertSame(self::HOST.'/#organization', $org['@id']);
                 $this->assertSame('Summit Legal Consultancy', $org['name']);
                 $this->assertSame('سَمِت للاستشارات القانونية', $org['alternateName']);
@@ -93,6 +93,11 @@ final class StructuredDataTest extends TestCase
                 $this->assertSame(self::HOST.$path, $webpage['url']);
 
                 $json = json_encode($data, JSON_UNESCAPED_UNICODE);
+                // WhatsApp is a contact point; no LocalBusiness type anywhere (no address: owner, 2026-11-30).
+                $this->assertSame('https://wa.me/971524666191', collect($org['contactPoint'])->firstWhere('name', 'WhatsApp')['url'] ?? null, $path);
+                foreach (['LocalBusiness', 'LegalService', 'ProfessionalService', 'Attorney'] as $type) {
+                    $this->assertStringNotContainsString('"'.$type.'"', json_encode($data), "{$path}: no {$type}");
+                }
                 foreach (['"address"', 'PostalAddress', 'aggregateRating', '"review', 'openingHours', 'priceRange', 'foundingDate', '"award', '"geo"', 'Summit Legal Consultants', 'law firm'] as $forbidden) {
                     $this->assertStringNotContainsString($forbidden, $json, "{$path}: {$forbidden}");
                 }
@@ -179,14 +184,14 @@ final class StructuredDataTest extends TestCase
     public function test_the_practice_area_list_comes_from_the_published_content(): void
     {
         [$data] = $this->ld('/en/');
-        $names = array_map(fn ($o) => $o['itemOffered']['name'], $this->node($data, 'LegalService')['hasOfferCatalog']['itemListElement']);
+        $names = array_map(fn ($o) => $o['itemOffered']['name'], $this->node($data, 'Organization')['hasOfferCatalog']['itemListElement']);
         $this->assertSame(array_column(content()->services('en'), 'title'), $names);
         // Legal Translation is unpublished (client PDF item 9, owner decision 6): gone from the data, nothing hard-coded.
         $this->assertNotContains('Legal Translation', $names);
         [$data] = $this->ld('/en/practice-areas/');
         $json = json_encode($data, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('legal-translation', $json);
-        $this->assertCount(10, $this->node($data, 'LegalService')['hasOfferCatalog']['itemListElement']);
+        $this->assertCount(10, $this->node($data, 'Organization')['hasOfferCatalog']['itemListElement']);
     }
 
     public function test_noindex_pages_carry_none(): void

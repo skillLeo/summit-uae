@@ -58,12 +58,13 @@ return [
         // PDF item 9 and owner decision 6: the Legal Translation service is cancelled. Its practice area (S10) leaves the
         // site (status draft: kept in the admin, its situations go with it, menus and lists drop it; the old addresses 302
         // to Practice Areas: routes/web.php); the links that led to it go; the service lists that named it no longer do
-        // (the client is asked to confirm these two cuts). The guide G08 and the FAQ topic "Legal Translation" stay as
-        // information (PDF item 10 keeps every guide); only their links to the service go.
+        // (the client is asked to confirm these two cuts). The FAQ topic "Legal Translation" leaves too (below); the guide
+        // G08 left on 2026-11-30 (the client's last fix, below).
         ['item' => 9, 'status' => 'services.S10', 'value' => 'draft'],
         // The FAQ Centre's "Legal Translation" category (cat-11) and its four questions (faq-67 to faq-70) present the
         // cancelled service as a topic: off the site (drafts, kept in the admin). The guide "How to Check the Accuracy of a
-        // Legal Translation" (G08) stays: PDF item 10, "Keep all existing guides and articles".
+        // Legal Translation" (G08) first stayed (PDF item 10, "Keep all existing guides and articles"); the client removed
+        // it on 2026-11-30 (below).
         ['item' => 9, 'status' => 'faq_categories.cat-11', 'value' => 'draft'],
         ['item' => 9, 'status' => 'faqs.faq-67', 'value' => 'draft'],
         ['item' => 9, 'status' => 'faqs.faq-68', 'value' => 'draft'],
@@ -76,6 +77,17 @@ return [
         ['item' => 9, 'set' => 'faqs.faq-73.question', 'value' => ['en' => '69. Can the activity be changed after licensing?', 'ar' => '69. هل يمكن تعديل النشاط بعد الترخيص؟', 'ru' => '69. Можно ли изменить вид деятельности после получения лицензии?']],
         ['item' => 9, 'set' => 'faqs.faq-74.question', 'value' => ['en' => '70. What should I prepare before a partner or investor joins?', 'ar' => '70. ماذا أجهز قبل دخول شريك أو مستثمر؟', 'ru' => '70. Что подготовить перед вступлением партнёра или инвестора?']],
         ['item' => 9, 'remove' => 'guides.G08.body.related.items', 'where' => ['target' => 'S10']],
+        // The client's last fix (2026-11-30, replaces the PDF item 10 decision to keep it): no Legal Translation
+        // information on Legal Resources. The guide G08 "How to Check the Accuracy of a Legal Translation" (#legal-translation)
+        // is a hidden draft (kept in the admin): its card, section, contents entries and the home card go with it; the
+        // "Read also" link to it from G05 (non-Muslim wills) goes; the page description no longer names translation.
+        ['item' => 9, 'status' => 'guides.G08', 'value' => 'draft'],
+        ['item' => 9, 'remove' => 'guides.G05.body.related.items', 'where' => ['target' => 'G08']],
+        ['item' => 9, 'set' => 'pages.P03.meta_description', 'value' => [
+            'en' => 'Practical UAE legal guides on salaries, debts, cheques, property, wills, digital fraud, compliance and tax, with official sources.',
+            'ar' => 'أدلة قانونية عملية في الإمارات حول الرواتب والديون والشيكات والعقارات والوصايا والاحتيال الرقمي والامتثال والضرائب، مع مصادر رسمية.',
+            'ru' => 'Практические правовые руководства по ОАЭ: зарплата, долги, чеки, недвижимость, завещания, цифровое мошенничество, комплаенс и налоги. Официальные источники.',
+        ]],
         ['item' => 9, 'remove' => 'faq_categories.cat-11.links', 'where' => ['target' => 'S10']],
         ['item' => 9, 'set' => 'pages.P02.meta_description', 'value' => [
             'en' => 'Explore Summit’s services for debts and cheques, criminal cases, digital assets, contracts, property, employment, tax, family law, compliance and business support.',

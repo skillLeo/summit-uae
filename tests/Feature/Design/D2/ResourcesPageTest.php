@@ -58,6 +58,32 @@ final class ResourcesPageTest extends TestCase
         return substr($html, $start, $end - $start);
     }
 
+    /**
+     * The guides on the site: config('summit.guides') without the ones taken off it (the client's last fix, 2026-11-30:
+     * G08 "How to Check the Accuracy of a Legal Translation" is a hidden draft).
+     *
+     * @return array<string, string> code => anchor
+     */
+    private function guides(): array
+    {
+        return array_filter(config('summit.guides'), fn (string $anchor, string $code) => content()->guide($code) !== null, ARRAY_FILTER_USE_BOTH);
+    }
+
+    public function test_the_legal_translation_guide_is_off_the_page_in_every_language(): void
+    {
+        $this->assertCount(8, $this->guides());
+        $this->assertArrayNotHasKey('G08', $this->guides());
+        foreach (self::LOCALES as $locale) {
+            $html = $this->html($locale);
+            foreach (['data-kc-guide="G08"', 'data-kc-card="G08"', 'id="legal-translation"', 'href="#legal-translation"'] as $gone) {
+                $this->assertStringNotContainsString($gone, $html, "{$gone} ({$locale})");
+            }
+        }
+        $this->assertStringNotContainsString('Legal Translation', strip_tags($this->html('en')));
+        $this->assertStringNotContainsString('الترجمة القانونية', strip_tags($this->html('ar')));
+        $this->assertStringNotContainsString('юридического перевода', strip_tags($this->html('ru')));
+    }
+
     private function squash(string $text): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', $text));
@@ -116,7 +142,7 @@ final class ResourcesPageTest extends TestCase
         foreach (self::LOCALES as $locale) {
             $html = $this->html($locale);
             $positions = [];
-            foreach (config('summit.guides') as $code => $anchor) {
+            foreach ($this->guides() as $code => $anchor) {
                 $guide = content()->guide($code, $locale);
                 $this->assertSame($anchor, $guide['anchor']);
                 $this->assertSame(1, preg_match_all('/<h2[^>]* id="'.preg_quote($anchor, '/').'"/', $html), "#{$anchor} is the H2 of {$code} ({$locale})");
@@ -162,7 +188,7 @@ final class ResourcesPageTest extends TestCase
             foreach (array_unique($links[1]) as $fragment) {
                 $this->assertArrayHasKey($fragment, $ids, "#{$fragment} exists on the page ({$locale})");
             }
-            foreach (config('summit.guides') as $code => $anchor) {
+            foreach ($this->guides() as $code => $anchor) {
                 $this->assertMatchesRegularExpression('/data-kc-card="'.$code.'"[\s\S]*?href="#'.preg_quote($anchor, '/').'"/', $html, "the {$code} card links to #{$anchor} ({$locale})");
                 $this->assertMatchesRegularExpression('/class="toc__link" href="#'.preg_quote($anchor, '/').'"/', $html, "the contents list #{$anchor} ({$locale})");
             }
@@ -185,7 +211,7 @@ final class ResourcesPageTest extends TestCase
             preg_match('#<script type="application/json" data-kc-strings>(.+?)</script>#s', $html, $m);
             $strings = json_decode($m[1], true);
             $this->assertSame(ui('resources.no_results', $locale), $strings['none']);
-            $this->assertCount(count(config('summit.guides')) + 1, $strings['results'], "a message for 0 … 9 results ({$locale})");
+            $this->assertCount(count($this->guides()) + 1, $strings['results'], "a message for 0 … 8 results, one per possible count ({$locale})");
             foreach ($strings['results'] as $n => $message) {
                 $this->assertSame(trans_choice('proposed.d2.resources_page.results', (int) $n, ['count' => '__N__'], $locale), $message);
                 // The number is a placeholder the script isolates in a <bdi>; Arabic singular and dual forms
@@ -202,7 +228,7 @@ final class ResourcesPageTest extends TestCase
     {
         foreach (self::LOCALES as $locale) {
             app()->setLocale($locale);
-            foreach (config('summit.guides') as $code => $anchor) {
+            foreach ($this->guides() as $code => $anchor) {
                 $guide = content()->guide($code, $locale);
                 $article = $this->article($locale, $code);
                 $service = null;
@@ -213,9 +239,9 @@ final class ResourcesPageTest extends TestCase
                         $this->assertStringContainsString('aria-label="'.e($item['label']).'"', $article, "the service card is named by the approved label ({$locale})");
                     }
                 }
-                if ($code === 'G08') {
-                    // The legal translation guide stays (PDF item 10); its service link went with the service (item 9).
-                    $this->assertStringNotContainsString('/practice-areas/legal-translation/', $article);
+                if ($code === 'G05') {
+                    // The client's last fix (2026-11-30): no "Read also" link to the removed legal translation guide.
+                    $this->assertStringNotContainsString('#legal-translation', $article);
                     $service = 'S10';
                 }
                 $this->assertNotNull($service);
@@ -388,8 +414,8 @@ final class ResourcesPageTest extends TestCase
         $this->assertStringNotContainsString('data-icon="clock"', $guides);
         $this->assertStringNotContainsString('data-icon="arrow"', $guides);
         $this->assertStringNotContainsString('kc-link__icon', $guides);
-        $this->assertSame(9, substr_count($html, '<span class="kc-guide__toggle-open" data-copy-status="proposed">'), 'the disclosure labels are marked proposed');
-        $this->assertSame(9, substr_count($html, '<span class="kc-guide__toggle-close" data-copy-status="proposed">'));
+        $this->assertSame(count($this->guides()), substr_count($html, '<span class="kc-guide__toggle-open" data-copy-status="proposed">'), 'the disclosure labels are marked proposed');
+        $this->assertSame(count($this->guides()), substr_count($html, '<span class="kc-guide__toggle-close" data-copy-status="proposed">'));
     }
 
     public function test_every_guide_has_its_compact_phone_card_and_a_disclosure(): void
@@ -397,7 +423,7 @@ final class ResourcesPageTest extends TestCase
         foreach (self::LOCALES as $locale) {
             app()->setLocale($locale);
             $html = $this->html($locale);
-            foreach (config('summit.guides') as $code => $anchor) {
+            foreach ($this->guides() as $code => $anchor) {
                 $guide = content()->guide($code, $locale);
                 $article = $this->article($locale, $code);
                 $card = strpos($article, '<div class="kc-guide__card">');
@@ -502,7 +528,7 @@ final class ResourcesPageTest extends TestCase
         // on S01–S11; never the warm warning callout with plain bullets.
         foreach (self::LOCALES as $locale) {
             app()->setLocale($locale);
-            foreach (config('summit.guides') as $code => $anchor) {
+            foreach ($this->guides() as $code => $anchor) {
                 $article = $this->article($locale, $code);
                 $items = content()->guide($code, $locale)['body']['mistakes']['items'] ?? [];
                 $this->assertMatchesRegularExpression('#<section class="prose__section prose__section--panel" id="'.$anchor.'-mistakes">\s*<h3 class="prose__heading">#', $article, "{$code} ({$locale})");

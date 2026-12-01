@@ -31,6 +31,10 @@ return [
     // unset with APP_ENV=production). Keep false for Lighthouse runs.
     'noindex' => (bool) env('SUMMIT_NOINDEX', env('APP_ENV') === 'staging'),
 
+    // Strict-Transport-Security on https responses (App\Http\Middleware\SecurityHeaders). On by default; the launch sets
+    // SUMMIT_HSTS=false until SSL is confirmed on www and non-www, then removes it (docs/launch/production-launch-checklist.md).
+    'hsts' => (bool) env('SUMMIT_HSTS', true),
+
     /*
     | Pages. Design 2 renders every one of them in full: each is a current,
     | indexable page with its canonical URL, hreflang links and a sitemap

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-11T14:34:19.163Z",
+  "generatedAt": "2026-11-30T17:10:13.253Z",
   "server": "http://127.0.0.1:8043",
   "env": {
     "PHP_CLI_SERVER_WORKERS": "4",
@@ -7,8 +7,6 @@
     "APP_DEBUG": "false",
     "SUMMIT_D2_BUILD_DIR": "build-d2-qa",
     "SUMMIT_D2_HOT_FILE": "hot-d2-qa-disabled",
-    "SUMMIT_DEFAULT_DESIGN": "2",
-    "SUMMIT_DESIGN_SWITCHER": "false",
     "SUMMIT_NOINDEX": "false"
   },
   "build": {
@@ -31,27 +29,27 @@
     "heroJs": 25600,
     "fontPreloads": 2
   },
-  "reports": "shots/2026-11-11/lighthouse",
+  "reports": "shots/2026-11-30/lighthouse",
   "pass": true,
   "rows": [
     {
       "page": "home-ar",
       "url": "/ar/",
       "scores": {
-        "performance": 99,
+        "performance": 98,
         "accessibility": 100,
         "best-practices": 100,
         "seo": 100
       },
       "seoAdjusted": null,
       "noindex": false,
-      "lcpMs": 949.15105,
-      "fcpMs": 949.15105,
+      "lcpMs": 806.5526,
+      "fcpMs": 806.5526,
       "cls": 0,
-      "tbtMs": 106.49999999999989,
-      "totalBytes": 505129,
-      "firstPartyJsBytes": 63081,
-      "allJsBytes": 63081,
+      "tbtMs": 111,
+      "totalBytes": 726903,
+      "firstPartyJsBytes": 59546,
+      "allJsBytes": 242851,
       "heroJsBytes": 7832,
       "fontPreloads": 2,
       "lcpElement": {
@@ -61,7 +59,9 @@
         "isH1": true
       },
       "runtimeError": null,
-      "warnings": [],
+      "warnings": [
+        "Clearing the browser cache timed out. Try auditing this page again and file a bug if the issue persists."
+      ],
       "failingAudits": {
         "performance": [],
         "accessibility": [],

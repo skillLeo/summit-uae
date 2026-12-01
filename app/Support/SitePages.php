@@ -45,6 +45,43 @@ final class SitePages
         return $pages;
     }
 
+    /**
+     * The sitemap's <lastmod> per page key (W3C date, Y-m-d): the newest edit of the page's own record and, for a page
+     * that lists other records, of the records it lists (home: every dataset; Practice Areas: the practice areas;
+     * Legal Resources: the guides; Case Studies; FAQs). A page without a stored record has none.
+     *
+     * @return array<string, string>
+     */
+    public static function lastModified(): array
+    {
+        return rescue(function (): array {
+            $max = fn (string $table, ?string $code = null) => \Illuminate\Support\Facades\Schema::hasTable($table)
+                ? \Illuminate\Support\Facades\DB::table($table)->when($code !== null, fn ($q) => $q->where('code', $code))->max('updated_at')
+                : null;
+            $lists = [
+                'P01' => ['services', 'guides', 'guide_categories', 'case_studies', 'faqs', 'faq_categories', 'team_members'],
+                'P02' => ['services'],
+                'P03' => ['guides', 'guide_categories'],
+                'P04' => ['case_studies'],
+                'P05' => ['faqs', 'faq_categories'],
+                'P06' => ['team_members'],
+            ];
+            $dates = [];
+            foreach (self::all() as $page) {
+                $stamps = [$max($page['type'] === 'service' ? 'services' : 'pages', $page['code'])];
+                foreach ($lists[$page['code']] ?? [] as $table) {
+                    $stamps[] = $max($table);
+                }
+                $stamps = array_filter($stamps);
+                if ($stamps !== []) {
+                    $dates[$page['key']] = \Illuminate\Support\Carbon::parse(max($stamps))->toDateString();
+                }
+            }
+
+            return $dates;
+        }, [], report: false);
+    }
+
     /** @return array{key: string, type: 'page', code: string, path: string, locales: list<string>}|null */
     public static function page(string $code): ?array
     {

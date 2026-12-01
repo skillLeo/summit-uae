@@ -272,16 +272,16 @@ final class CardsTest extends TestCase
         $this->assertStringContainsString('<bdi dir="ltr">USDT</bdi>', $section, 'case-04 title keeps USDT left-to-right');
     }
 
-    public function test_nine_guide_cards_link_to_the_knowledge_centre_with_design_one_ids(): void
+    public function test_the_guide_cards_link_to_the_knowledge_centre_with_design_one_ids(): void
     {
         foreach (self::LOCALES as $locale) {
             $section = $this->section($this->home($locale), 'guides');
             $c = content()->page('P01')['content'];
             $this->assertStringContainsString($c['guides']['intro'], $this->text($section));
             $cards = $this->cards($section, 'guide-card');
-            $this->assertCount(9, $cards, "{$locale}: the nine approved guide cards");
+            $this->assertCount(8, $cards, "{$locale}: the eight guide cards (the legal translation guide G08 left the site: 2026-11-30)");
 
-            $order = collect(content()->guideCategories())->flatMap(fn ($g) => $g['guides'])->values()->all();
+            $order = collect(content()->guideCategories())->flatMap(fn ($g) => $g['guides'])->filter(fn ($code) => content()->guide($code) !== null)->values()->all();
             $names = collect(content()->guideCategories())->mapWithKeys(fn ($g) => [$g['code'] => $g['name']]);
             foreach ($order as $i => $code) {
                 $guide = content()->guide($code);

@@ -191,7 +191,7 @@ final class FooterTest extends TestCase
             $this->assertStringContainsString('href="'.e(setting('email_href')).'"', $footer);
 
             // The website: the canonical host, left to right, after the e-mail, in the same tab (the site itself).
-            $this->assertSame(1, preg_match('/<a class="d2-footer__channel" href="https:\/\/www\.summitlegaluae\.com\/" data-footer-website>\s*<svg class="icon d2-footer__channel-icon"[^>]*data-icon="website"[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*<bdi class="d2-footer__channel-text" dir="ltr">www\.summitlegaluae\.com<\/bdi>\s*<\/a>/s', $footer), $locale);
+            $this->assertSame(1, preg_match('/<a class="d2-footer__channel" href="https:\/\/www\.summitlegaluae\.com\/'.$locale.'\/" data-footer-website>\s*<svg class="icon d2-footer__channel-icon"[^>]*data-icon="website"[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*<bdi class="d2-footer__channel-text" dir="ltr">www\.summitlegaluae\.com<\/bdi>\s*<\/a>/s', $footer), $locale);
             $this->assertLessThan(strpos($footer, 'data-footer-website'), strpos($footer, 'href="'.e(setting('email_href')).'"'), 'after the e-mail');
 
             // Practice Areas: the group and the Practice Areas page itself (the approved "View All Practice Areas").

@@ -67,7 +67,7 @@ final class SearchIndexTest extends TestCase
             $items = $data['items'];
 
             $types = array_count_values(array_column($items, 'type'));
-            $this->assertSame(['service' => 10, 'guide' => 9, 'faq' => 70, 'case' => 6], $types, $locale); // (10 since Legal Translation left the site: client PDF item 9)
+            $this->assertSame(['service' => 10, 'guide' => 8, 'faq' => 70, 'case' => 6], $types, $locale); // (10 and 8 since Legal Translation and its guide left the site: client PDF item 9, 2026-11-30)
             // Grouped in a fixed order: services, guides, FAQs, case studies.
             $this->assertSame(['service', 'guide', 'faq', 'case'], array_values(array_unique(array_column($items, 'type'))));
 

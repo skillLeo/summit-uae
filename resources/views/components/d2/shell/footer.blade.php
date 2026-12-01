@@ -95,7 +95,8 @@
                         @if ($websiteLabel !== '')
                             {{-- Item 19: the website address, after the e-mail; the site itself, so the same tab. --}}
                             <li>
-                                <a class="d2-footer__channel" href="{{ $website }}/" data-footer-website>
+                                {{-- The home page in this language, not the bare domain (whose "/" is a 301 to /en/: one hop less). --}}
+                                <a class="d2-footer__channel" href="{{ $website }}/{{ app()->getLocale() }}/" data-footer-website>
                                     <x-d2.ui.icon name="website" size="20" class="d2-footer__channel-icon" />
                                     <bdi class="d2-footer__channel-text" dir="ltr">{{ $websiteLabel }}</bdi>
                                 </a>

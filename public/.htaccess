@@ -1,3 +1,8 @@
+# The web app manifests (/d2/manifest-*.webmanifest) with their own type, not text/plain.
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
@@ -12,6 +17,24 @@
     # Handle X-XSRF-Token Header
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Production host (launch, owner 2026-12): https://www.summitlegaluae.com is the only host. Without www (any
+    # scheme) and plain http on www go there in ONE 301, keeping the path and the query. Only these two host names
+    # match, so the test site and other domains are never redirected. The origin sees HTTPS=on behind Hostinger's CDN
+    # (checked on the test site); X-Forwarded-Proto is a second guard against a loop.
+    # The root goes straight to /en/ (the app's own "/" redirect), so it is one hop too.
+    RewriteCond %{HTTP_HOST} ^summitlegaluae\.com$ [NC]
+    RewriteRule ^$ https://www.summitlegaluae.com/en/ [R=301,L]
+    RewriteCond %{HTTP_HOST} ^summitlegaluae\.com$ [NC]
+    RewriteRule ^ https://www.summitlegaluae.com%{REQUEST_URI} [R=301,L]
+    RewriteCond %{HTTP_HOST} ^www\.summitlegaluae\.com$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^$ https://www.summitlegaluae.com/en/ [R=301,L]
+    RewriteCond %{HTTP_HOST} ^www\.summitlegaluae\.com$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://www.summitlegaluae.com%{REQUEST_URI} [R=301,L]
 
     # Summit page URLs END with a slash (/en/practice-areas/). The application adds the
     # slash with a 301 (EnsureTrailingSlash); the stock Laravel rule that strips it is removed.

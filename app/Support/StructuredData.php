@@ -131,8 +131,10 @@ final class StructuredData
         $telephone = preg_replace('/^tel:/i', '', (string) setting('phone_href'));
         $email = (string) setting('email');
 
+        // Organization, not LegalService: LegalService is a LocalBusiness type, and a LocalBusiness needs an address,
+        // which Summit does not publish (owner, 2026-11-30; client PDF item 26 allows LegalService/Organization).
         $node = [
-            '@type' => 'LegalService',
+            '@type' => 'Organization',
             '@id' => $origin.'/#organization',
             'name' => $name,
         ];
@@ -168,6 +170,10 @@ final class StructuredData
             $contact['email'] = $node['email'];
         }
         $node['contactPoint'] = [$contact];
+        // WhatsApp, the site's contact channel (PDF items 6 and 7): the chat with the same number, without the draft text.
+        if (isset($node['telephone'])) {
+            $node['contactPoint'][] = ['@type' => 'ContactPoint', 'contactType' => 'customer service', 'name' => 'WhatsApp', 'url' => 'https://wa.me/'.ltrim($node['telephone'], '+'), 'areaServed' => 'AE', 'availableLanguage' => $languages];
+        }
 
         // The practice areas, where the page lists them (home: section 02; the Practice Areas page).
         if (in_array($entry['code'] ?? null, ['P01', 'P02'], true)) {

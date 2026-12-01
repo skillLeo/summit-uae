@@ -119,6 +119,12 @@ final class LegacyUrlsTest extends TestCase
     #[DataProvider('oldPages')]
     public function test_the_old_index_html_copy_of_a_page_redirects_to_its_folder(string $path): void
     {
+        if (str_contains($path, '/practice-areas/legal-translation/')) {
+            // One hop: straight to Practice Areas with the removed service's temporary 302, never via its folder.
+            $this->get($path.'index.html')->assertStatus(302)->assertHeader('Location', '/'.substr($path, 1, 2).'/practice-areas/');
+
+            return;
+        }
         $this->get($path.'index.html')->assertStatus(301)->assertHeader('Location', $path);
     }
 

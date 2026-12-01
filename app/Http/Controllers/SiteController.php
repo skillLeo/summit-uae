@@ -44,6 +44,7 @@ final class SiteController extends Controller
         return response()
             ->view('sitemap', [
                 'pages' => SitePages::all(),
+                'lastmod' => SitePages::lastModified(),
                 'locales' => config('summit.locales'),
                 'default' => config('summit.default_locale'),
             ])

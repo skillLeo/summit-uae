@@ -157,6 +157,8 @@
     display: inline-flex;
     align-items: center;
     min-block-size: var(--target-touch);
+    /* A short label ("FAQs", «О нас») is still a 44 px wide target (launch check, 2026-11-30). */
+    min-inline-size: var(--target);
     padding-block: var(--s-3);
     color: var(--on-dark-2);
     font-size: var(--fs-ui);

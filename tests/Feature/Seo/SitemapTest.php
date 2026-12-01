@@ -69,6 +69,12 @@ final class SitemapTest extends TestCase
         }
     }
 
+    public function test_every_url_has_a_lastmod_date(): void
+    {
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+        $this->assertSame(substr_count($xml, '<loc>'), preg_match_all('#</loc>\s*<lastmod>\d{4}-\d{2}-\d{2}</lastmod>#', $xml), 'every <url> has a W3C <lastmod> after its <loc>');
+    }
+
     public function test_alternates_are_reciprocal_with_x_default(): void
     {
         $xml = $this->sitemap();

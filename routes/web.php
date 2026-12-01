@@ -31,6 +31,12 @@ Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
 // docs/launch/production-launch-checklist.md.
 Route::get('{legacyIndex}', function (string $legacyIndex) {
     $folder = substr($legacyIndex, 0, -strlen('index.html'));
+    // A removed practice area's old file goes straight to that area's own target (one hop, its temporary 302).
+    foreach ((array) config('summit.retired_services') as $retired) {
+        if (preg_match('#^([a-z]{2})/practice-areas/'.preg_quote((string) $retired['slug'], '#').'/$#', $folder, $m) === 1) {
+            return new RedirectResponse(SiteUrl::pagePath((string) $retired['to'], $m[1]), 302);
+        }
+    }
 
     return new RedirectResponse(SiteUrl::redirectTarget($folder === '' ? config('summit.default_locale', 'en').'/' : $folder), 301);
 })->where('legacyIndex', '(?:[a-z0-9-]+/)*index\\.html');
