@@ -12,6 +12,18 @@
     border-radius: var(--radius-control);
   }
 
+  /* As a link: at least a 44 px target (48 on touch screens), the logo centred in it (the footer's logo is scaled
+     to its column and can be under 44 px tall on phones). */
+  a.d2-logo {
+    min-block-size: var(--target);
+  }
+
+  @media (pointer: coarse) {
+    a.d2-logo {
+      min-block-size: var(--target-touch);
+    }
+  }
+
   .d2-logo__picture {
     display: block;
   }
