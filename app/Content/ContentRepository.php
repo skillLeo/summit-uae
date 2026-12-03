@@ -99,6 +99,16 @@ final class ContentRepository
         return $this->overlays !== [];
     }
 
+    /**
+     * The unpublished rows a signed preview shows for a table (App\Content\Cms\Editing\Preview::overlay()), or null.
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    public function overlayRows(string $table): ?array
+    {
+        return $this->overlays[$table]['rows'] ?? null;
+    }
+
     public function locale(?string $locale = null): string
     {
         return $locale ?? app()->getLocale();

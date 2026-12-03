@@ -35,9 +35,11 @@ final class CleanUrlsTest extends TestCase
     {
         $this->get('/en/resources/')->assertOk();
         $this->get('/en/resources')->assertStatus(301)->assertHeader('Location', '/en/resources/');
-        foreach (['/14-resources.html', '/en/14-resources.html', '/en/practice-areas/labor-law.html'] as $uri) {
+        foreach (['/14-resources.html', '/en/14-resources.html'] as $uri) {
             $this->get($uri)->assertNotFound();
         }
+        // A real page written as a file is an old address: one 301 to the page (App\Support\LegacyAddresses).
+        $this->get('/en/practice-areas/labor-law.html')->assertStatus(301)->assertHeader('Location', '/en/practice-areas/labor-law/');
         // The old static site's …/index.html copies are never served: a 301 to the folder address (the launch keeps
         // old links: tests/Feature/LegacyUrlsTest.php).
         foreach (['/en/resources/index.html' => '/en/resources/', '/en/index.html' => '/en/', '/index.html' => '/en/'] as $uri => $folder) {

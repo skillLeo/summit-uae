@@ -23,7 +23,7 @@
  *               og:image is 1200 × 630 (read from the file) and answers 200
  *   images      every <img> has an alt attribute (alt="" counts as decorative and is listed)
  *   statuses    every sitemap page 200 with no redirect; "/" one 301 to /en/; a missing page 404 (noindex); a page
- *               without its trailing slash one 301; …/index.html one 301; the Legal Translation addresses one 302;
+ *               without its trailing slash one 301; …/index.html one 301; the Legal Translation addresses one 301;
  *               every redirect target 200 (no chains, no loops)
  *   icons       the head's icons, the touch icon and the manifest answer 200 with the right type
  *   sitemap     production host only, every page once with <lastmod> and its alternates, no Legal Translation or
@@ -263,7 +263,7 @@ const expectRedirect = async (path, status, to) => {
 await expectRedirect('/', 301, '/en/');
 await expectRedirect('/index.html', 301, '/en/');
 for (const l of ['en', 'ar', 'ru']) {
-    await expectRedirect(`/${l}/practice-areas/legal-translation/`, 302, `/${l}/practice-areas/`);
+    await expectRedirect(`/${l}/practice-areas/legal-translation/`, 301, `/${l}/practice-areas/`);
     await expectRedirect(`/${l}/about`, 301, `/${l}/about/`);
     await expectRedirect(`/${l}/legal-disclaimer/index.html`, 301, `/${l}/legal-disclaimer/`);
 }

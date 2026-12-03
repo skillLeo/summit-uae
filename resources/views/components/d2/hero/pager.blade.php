@@ -44,16 +44,16 @@
             {{-- The toggle: its name (and tooltip) says what a press does; both icons are printed, CSS shows one by
                  data-state (auto: playing unless the visitor prefers reduced motion; JavaScript then sets playing or
                  stopped). --}}
-            <button type="button" @class(['btn', 'btn--secondary', 'btn--40', 'icon-btn', 'hero-pager__toggle', 'is-focus' => $focus === 'toggle'])
+            <button type="button" @class(['btn', 'btn--secondary', 'btn--44', 'icon-btn', 'hero-pager__toggle', 'is-focus' => $focus === 'toggle'])
                 aria-label="{{ $autoplay ? $pause : $play }}" data-pager-toggle data-state="{{ $autoplay ? 'auto' : 'stopped' }}"
                 data-label-pause="{{ $pause }}" data-label-play="{{ $play }}" @if ($proposed) data-copy-status="proposed" @endif>
                 <span class="btn__icon hero-pager__glyph hero-pager__glyph--pause" aria-hidden="true"><x-d2.ui.icon name="pause" /></span>
                 <span class="btn__icon hero-pager__glyph hero-pager__glyph--play" aria-hidden="true"><x-d2.ui.icon name="play" /></span>
                 <span class="icon-btn__tip icon-btn__tip--top" aria-hidden="true" data-overlay data-pager-tip>{{ $autoplay ? $pause : $play }}</span>
             </button>
-            <x-d2.ui.icon-button icon="carousel-prev" :label="d2p('hero.prev')" variant="secondary" size="40" tip="top"
+            <x-d2.ui.icon-button icon="carousel-prev" :label="d2p('hero.prev')" variant="secondary" size="44" tip="top"
                 @class(['hero-pager__step', 'is-focus' => $focus === 'prev']) data-pager-step="-1" tabindex="-1" :data-copy-status="$proposed" />
-            <x-d2.ui.icon-button icon="carousel-next" :label="d2p('hero.next')" variant="secondary" size="40" tip="top-end"
+            <x-d2.ui.icon-button icon="carousel-next" :label="d2p('hero.next')" variant="secondary" size="44" tip="top-end"
                 @class(['hero-pager__step', 'is-focus' => $focus === 'next']) data-pager-step="1" tabindex="-1" :data-copy-status="$proposed" />
         </div>
     </div>

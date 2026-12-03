@@ -140,7 +140,7 @@ final class ClientFinalChangesTest extends TestCase
 
     /**
      * PDF item 9 and owner decision 6: Legal Translation is gone from the site in every language (10 practice areas),
-     * its old addresses answer a temporary 302 to Practice Areas, and "Preparation and Drafting of Powers of Attorney" is
+     * its old addresses answer a 301 to Practice Areas (client feedback 2026-12-03), and "Preparation and Drafting of Powers of Attorney" is
      * a hidden draft with the approved titles only.
      */
     public function test_item_9_legal_translation_is_removed_and_powers_of_attorney_is_a_hidden_draft(): void
@@ -148,7 +148,7 @@ final class ClientFinalChangesTest extends TestCase
         $this->assertArrayNotHasKey('S10', config('summit.services'));
         $this->assertCount(10, config('summit.services'));
         foreach (['en', 'ar', 'ru'] as $locale) {
-            $this->get("/{$locale}/practice-areas/legal-translation/")->assertStatus(302)->assertRedirect(\App\Support\SiteUrl::page('P02', $locale));
+            $this->get("/{$locale}/practice-areas/legal-translation/")->assertStatus(301)->assertRedirect(\App\Support\SiteUrl::page('P02', $locale));
             $this->assertCount(10, content()->services($locale));
             $this->assertNull(content()->service('S10', $locale));
             $this->assertNull(content()->service('S12', $locale));

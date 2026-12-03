@@ -2,6 +2,8 @@
 
 namespace App\Design\D2;
 
+use App\Support\Blog;
+use App\Support\SitePages;
 use App\Support\SiteUrl;
 
 /** Shared data for the Design 2 shell (header pill, menu sheet, footer). */
@@ -17,7 +19,7 @@ final class Shell
      */
     public static function nav(string $menu): array
     {
-        return array_map(fn (array $item) => [
+        return self::withBlog($menu, array_map(fn (array $item) => [
             'key' => (string) ($item['options']['nav'] ?? $item['link_key'] ?? ''),
             'label' => (string) $item['label'],
             'href' => $item['href'],
@@ -27,7 +29,34 @@ final class Shell
             'link_key' => $item['link_key'],
             'channel' => isset($item['options']['channel']) ? (string) $item['options']['channel'] : null,
             'record' => $item['record'],
-        ], content()->menu($menu));
+        ], content()->menu($menu)));
+    }
+
+    /**
+     * The blog's link (client, 2026-12-03), only while the blog exists in the page language (App\Support\Blog): in the
+     * primary navigation after the item config('summit.blog.nav_after') names (its nav key: "resources", next to Legal
+     * Resources, by default; "contact" puts it last), and last in the footer's Legal Resources list.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>>
+     */
+    private static function withBlog(string $menu, array $items): array
+    {
+        if (! in_array($menu, ['primary', 'footer_resources'], true) || ! Blog::visible()) {
+            return $items;
+        }
+        $blog = ['key' => 'blog', 'label' => d2p('blog.nav'), 'href' => SiteUrl::abs(Blog::indexPath()), 'sheet' => null, 'mega' => false,
+            'new_tab' => false, 'link_key' => 'blog', 'channel' => null, 'record' => null];
+        $after = $menu === 'primary' ? (string) config('summit.blog.nav_after', 'resources') : '';
+        $index = null;
+        foreach ($items as $i => $item) {
+            if ($item['key'] === $after) {
+                $index = $i + 1;
+            }
+        }
+        array_splice($items, $index ?? count($items), 0, [$blog]);
+
+        return $items;
     }
 
     /**
@@ -65,10 +94,15 @@ final class Shell
         $query = $request->getQueryString();
 
         $out = [];
+        // A page that exists in some languages only (a blog post): the others link to their blog (or home page).
+        $entry = $isError ? null : SitePages::current();
         foreach (config('summit.locales') as $code => $meta) {
-            $href = $isError
+            $missing = $entry !== null && in_array($entry['type'], ['blog', 'post'], true) && ! in_array($code, $entry['locales'], true);
+            $href = $missing
+                ? SiteUrl::abs(Blog::visible($code) ? Blog::indexPath($code) : '/'.$code.'/')
+                : ($isError
                 ? SiteUrl::home($code)
-                : SiteUrl::abs(SiteUrl::swapLocale($path, $code)).($query ? '?'.$query : '');
+                : SiteUrl::abs(SiteUrl::swapLocale($path, $code)).($query ? '?'.$query : ''));
             $out[] = [
                 'code' => $code,
                 'href' => $href,

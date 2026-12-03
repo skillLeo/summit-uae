@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Content\Cms\Status;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -26,7 +28,7 @@ final class SitePages
      * Every current page in site order: the home page, Practice Areas and its practice areas, then the other pages. The
      * path is relative to the language ("" for the home page, "practice-areas/labor-law/" …).
      *
-     * @return list<array{key: string, type: 'page'|'service', code: string, path: string, locales: list<string>}>
+     * @return list<array{key: string, type: 'page'|'service'|'blog'|'post', code: string, path: string, locales: list<string>}>
      */
     public static function all(): array
     {
@@ -39,6 +41,9 @@ final class SitePages
             }
             if ($code === 'P02') {
                 array_push($pages, ...$services);
+            }
+            if ($code === 'P03') {
+                array_push($pages, ...self::blog());
             }
         }
 
@@ -55,8 +60,8 @@ final class SitePages
     public static function lastModified(): array
     {
         return rescue(function (): array {
-            $max = fn (string $table, ?string $code = null) => \Illuminate\Support\Facades\Schema::hasTable($table)
-                ? \Illuminate\Support\Facades\DB::table($table)->when($code !== null, fn ($q) => $q->where('code', $code))->max('updated_at')
+            $max = fn (string $table, ?string $code = null) => Schema::hasTable($table)
+                ? DB::table($table)->when($code !== null, fn ($q) => $q->where('code', $code))->max('updated_at')
                 : null;
             $lists = [
                 'P01' => ['services', 'guides', 'guide_categories', 'case_studies', 'faqs', 'faq_categories', 'team_members'],
@@ -68,13 +73,21 @@ final class SitePages
             ];
             $dates = [];
             foreach (self::all() as $page) {
+                if (in_array($page['type'], ['blog', 'post'], true)) {
+                    $date = $page['type'] === 'blog' ? Blog::lastModified() : (Blog::post(substr($page['key'], 5), config('summit.default_locale')) ?? Blog::post(substr($page['key'], 5), $page['locales'][0]))['modified'] ?? null;
+                    if ($date !== null) {
+                        $dates[$page['key']] = $date;
+                    }
+
+                    continue;
+                }
                 $stamps = [$max($page['type'] === 'service' ? 'services' : 'pages', $page['code'])];
                 foreach ($lists[$page['code']] ?? [] as $table) {
                     $stamps[] = $max($table);
                 }
                 $stamps = array_filter($stamps);
                 if ($stamps !== []) {
-                    $dates[$page['key']] = \Illuminate\Support\Carbon::parse(max($stamps))->toDateString();
+                    $dates[$page['key']] = Carbon::parse(max($stamps))->toDateString();
                 }
             }
 
@@ -146,6 +159,18 @@ final class SitePages
 
             return is_string($code) ? self::service($code) : null;
         }
+        $name = (string) $route->getName();
+        if ($name === 'blog.post') {
+            $post = (string) $route->parameter('slug');
+            $locales = Blog::localesOf($post);
+
+            return $locales === [] ? null : ['key' => 'post:'.$post, 'type' => 'post', 'code' => $post, 'path' => Blog::PATH.$post.'/', 'locales' => $locales];
+        }
+        if (str_starts_with($name, 'blog')) {
+            $locales = Blog::locales();
+
+            return $locales === [] ? null : ['key' => 'blog', 'type' => 'blog', 'code' => 'blog', 'path' => Blog::PATH, 'locales' => $locales];
+        }
         $code = $route->defaults['code'] ?? null;
 
         return is_string($code) && config("summit.pages.{$code}") !== null ? self::page($code) : null;
@@ -157,8 +182,8 @@ final class SitePages
      */
     public static function socialImage(?array $entry): ?string
     {
-        if ($entry === null) {
-            return null;
+        if ($entry === null || in_array($entry['type'], ['blog', 'post'], true)) {
+            return $entry !== null && $entry['type'] === 'post' ? (Blog::post($entry['code'])['og_image'] ?? null) : null;
         }
         try {
             $value = DB::table($entry['type'] === 'service' ? 'services' : 'pages')
@@ -169,6 +194,31 @@ final class SitePages
         }
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * The blog's list and its posts, in the languages each exists in (none while no post is published).
+     *
+     * @return list<array{key: string, type: 'blog'|'post', code: string, path: string, locales: list<string>}>
+     */
+    public static function blog(): array
+    {
+        $locales = Blog::locales();
+        if ($locales === []) {
+            return [];
+        }
+        $out = [['key' => 'blog', 'type' => 'blog', 'code' => 'blog', 'path' => Blog::PATH, 'locales' => $locales]];
+        $seen = [];
+        foreach ($locales as $locale) {
+            foreach (Blog::posts($locale) as $post) {
+                if (! isset($seen[$post['slug']])) {
+                    $seen[$post['slug']] = true;
+                    $out[] = ['key' => 'post:'.$post['slug'], 'type' => 'post', 'code' => $post['slug'], 'path' => Blog::PATH.$post['slug'].'/', 'locales' => Blog::localesOf($post['slug'])];
+                }
+            }
+        }
+
+        return $out;
     }
 
     /** Whether the page exists in this language (its address may be indexed and linked as an alternate). */

@@ -43,16 +43,17 @@ final class HeroStage
      *   h      the canvas height (the stage's aspect ratio is 620 / h);
      *   k      the pile's size against the wide pile (poses and scales are multiplied by it);
      *   start  the room between the canvas's inline-start edge and the pile (the H1 side);
-     *   gap    pile edge → the label's facing edge; dot: field edge → dot centre; end: the leader stops this far
+     *   gap    pile edge → the label's facing edge; pad: the labels end this far before the canvas's inline-end edge
+     *          (the stage's panel: a label never touches its edge); dot: field edge → dot centre; end: the leader stops this far
      *          before the label; knee: where a moved leader takes its vertical step, this far beyond the pile;
      *   mark   the label box on screen: lh, one text line (px), air, the least space between two labels (px), and
-     *          minK, the smallest canvas scale of the layout (588 / 620 from 1280 px; a 320 px phone);
+     *          minK, the smallest canvas scale that shows labels (a 552 px visual: the 48 % column from 1264 px; a 320 px phone);
      *   marker phones: a numbered marker of this many screen px instead of a text label.
      *
-     * @var array<string, array{h: int, k: float, start: float, gap: float, dot: float, end: float, knee: float, lh: float, air: float, minK: float, marker?: float}>
+     * @var array<string, array{h: int, k: float, start: float, gap: float, pad?: float, dot: float, end: float, knee: float, lh: float, air: float, minK: float, marker?: float}>
      */
     public const LAYOUT = [
-        'wide' => ['h' => 510, 'k' => 1.0, 'start' => 36, 'gap' => 16, 'dot' => 7, 'end' => 4, 'knee' => 5, 'lh' => 22.5, 'air' => 12, 'minK' => 588 / 620],
+        'wide' => ['h' => 510, 'k' => 1.0, 'start' => 36, 'gap' => 16, 'pad' => 10, 'dot' => 7, 'end' => 4, 'knee' => 5, 'lh' => 22.5, 'air' => 12, 'minK' => 552 / 620],
         'phone' => ['h' => 650, 'k' => 1.28, 'start' => 8, 'gap' => 10, 'dot' => 10, 'end' => 0, 'knee' => 4, 'lh' => 24, 'air' => 12, 'minK' => 320 / 620, 'marker' => 24],
     ];
 
@@ -190,7 +191,7 @@ final class HeroStage
         [, $pe] = self::pile($layout);
         $edge = $pe + self::LAYOUT[$layout]['gap'];
 
-        return [round($edge, 1), round(self::W - $edge, 1)];
+        return [round($edge, 1), round(self::W - $edge - (self::LAYOUT[$layout]['pad'] ?? 0), 1)];
     }
 
     /** The measured table (resources/js/d2/hero/callout-layout.json), read once. */

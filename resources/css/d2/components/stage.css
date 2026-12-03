@@ -35,12 +35,17 @@
  */
 @layer components {
   /* ================================================================== visual column */
+  /* The visual column: at most --hero-visual-max wide (set by the hero for each layout; 620 px, the canvas's design
+     width, by default). Stage, legend, pager and caption share its width, so the pager row sits under the stage. It is
+     the container the callouts ask whether their labels fit beside the pile (below). */
   .hero-visual {
     --dir: 1;
 
+    container: hero-visual / inline-size;
     display: grid;
     gap: var(--s-4);
-    justify-items: start;
+    justify-self: center;
+    inline-size: min(100%, var(--hero-visual-max, 620px));
     min-inline-size: 0;
   }
 
@@ -59,6 +64,15 @@
     inline-size: 100%;
     max-inline-size: var(--cw);
     aspect-ratio: 620 / 650;
+  }
+
+  /* The panel (client, 2026-12-03): a quiet band behind the pile, so the documents sit on something. */
+  .hero-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-overlay);
+    background: var(--band);
   }
 
   .hero-canvas {
@@ -394,12 +408,61 @@
     }
   }
 
+  /*
+   * Labels or markers (client, 2026-12-03): the labels are drawn at the Small role on screen whatever the stage's
+   * scale, in the margin beside the pile; that margin is wide enough for them from a 552 px visual (HeroStage
+   * LAYOUT wide minK, measured there by scripts/d2/callout-layout.mjs). A narrower visual (a two-column laptop
+   * between 1024 and 1263 px, a short screen) keeps the wide pile and puts a numbered marker at each label's place,
+   * with the text in the legend under the stage, so no label ever leaves the stage or touches the text column.
+   */
+  @media (width >= 768px) {
+    @container hero-visual (width < 552px) {
+      .hero-visual:not(.hero-visual--phone) {
+        & .hero-callout,
+        & .hero-callout--last,
+        & .hero-callout--middle {
+          display: grid;
+          place-items: center;
+          inset-block: var(--cy) auto;
+          inline-size: calc(var(--s-6) / var(--k));
+          block-size: calc(var(--s-6) / var(--k));
+          max-inline-size: none;
+          border-radius: 50%;
+          color: var(--canvas);
+          background: var(--bronze-700);
+          font-size: var(--fs-callout-mark);
+          font-weight: var(--fw-semibold);
+          line-height: 1;
+          font-variant-numeric: tabular-nums;
+          text-align: center;
+          translate: 0 -50%;
+        }
+
+        & .hero-callout__num {
+          display: inline;
+        }
+
+        & .hero-callout__text {
+          display: none;
+        }
+
+        & .hero-notes {
+          position: static;
+          inline-size: 100%;
+          block-size: auto;
+          overflow: visible;
+          clip-path: none;
+          white-space: normal;
+        }
+      }
+    }
+  }
+
   /* ================================================================== pager (D17, with the owner's autoplay) */
   .hero-pager {
     display: grid;
     gap: var(--s-1);
     inline-size: 100%;
-    max-inline-size: var(--hero-stage-w);
   }
 
   /* Six progress segments across the stage width: thin bars in tall targets, filled up to the document shown. */
@@ -407,6 +470,13 @@
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     column-gap: var(--s-1);
+  }
+
+  /* The narrowest phones: a 2 px gap keeps every segment a 44 px target. */
+  @container hero-visual (width < 300px) {
+    .hero-pager__track {
+      column-gap: calc(var(--s-1) / 2);
+    }
   }
 
   .hero-pager__seg {
@@ -531,7 +601,6 @@
   /* ================================================================== caption */
   .hero-visual__caption {
     inline-size: 100%;
-    max-inline-size: var(--hero-stage-w);
     margin: 0;
     color: var(--ink-3);
     font-size: var(--fs-small);

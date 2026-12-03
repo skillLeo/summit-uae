@@ -5,6 +5,8 @@ namespace App\Content\Cms\Editing;
 use App\Content\Cms\Status;
 use App\Content\Cms\Tree;
 use App\Design\D2\Calculators;
+use App\Models\Content\BlogCategory;
+use App\Models\Content\BlogPost;
 use App\Models\Content\CalculatorRuleSet;
 use App\Models\Content\CaseStudy;
 use App\Models\Content\DocumentSample;
@@ -18,6 +20,7 @@ use App\Models\Content\Service;
 use App\Models\Content\Situation;
 use App\Models\Content\SpecialistSite;
 use App\Models\Content\TeamMember;
+use App\Support\Blog;
 use App\Support\SiteUrl;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -95,6 +98,8 @@ final class Preview
             $record instanceof DocumentSample => $page('P01', 'anatomy'),
             $record instanceof CalculatorRuleSet => ['/'.$locale.'/'.trim(Calculators::PATH, '/').'/', null],
             $record instanceof NavigationMenu => $page('P01'),
+            $record instanceof BlogPost => [Blog::postPath((string) $record->slug, $locale), null],
+            $record instanceof BlogCategory => [Blog::indexPath($locale), null],
             default => $page('P01'),
         };
     }

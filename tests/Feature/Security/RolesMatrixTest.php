@@ -59,6 +59,8 @@ final class RolesMatrixTest extends TestCase
             'situations' => \App\Filament\Resources\Situations\SituationResource::getUrl('index'),
             'document_samples' => \App\Filament\Resources\DocumentSamples\DocumentSampleResource::getUrl('index'),
             'associated_sites' => \App\Filament\Resources\AssociatedSites\AssociatedSiteResource::getUrl('index'),
+            'blog_posts' => \App\Filament\Resources\BlogPosts\BlogPostResource::getUrl('index'),
+            'blog_categories' => \App\Filament\Resources\BlogCategories\BlogCategoryResource::getUrl('index'),
             'approval_report' => '/admin/approval-report',
             'navigation' => \App\Filament\Resources\Navigation\NavigationResource::getUrl('index'),
             'media' => \App\Filament\Resources\MediaLibrary\MediaLibraryResource::getUrl('index'),

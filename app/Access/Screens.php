@@ -37,6 +37,8 @@ final class Screens
             'situations' => ['group' => 'content', 'abilities' => self::CONTENT],
             'document_samples' => ['group' => 'content', 'abilities' => self::CONTENT],
             'associated_sites' => ['group' => 'content', 'abilities' => self::CONTENT],
+            'blog_posts' => ['group' => 'content', 'abilities' => self::CONTENT],
+            'blog_categories' => ['group' => 'content', 'abilities' => self::CONTENT],
             'approval_report' => ['group' => 'content', 'abilities' => ['view', 'export']],
             // Site
             'navigation' => ['group' => 'site', 'abilities' => ['view', 'update', 'publish']],
@@ -110,7 +112,7 @@ final class Screens
      */
     public static function roles(): array
     {
-        $content = ['pages', 'practice_areas', 'guides', 'guide_categories', 'case_studies', 'faqs', 'faq_groups', 'team', 'situations', 'document_samples', 'associated_sites'];
+        $content = ['pages', 'practice_areas', 'guides', 'guide_categories', 'case_studies', 'faqs', 'faq_groups', 'team', 'situations', 'document_samples', 'associated_sites', 'blog_posts', 'blog_categories'];
         $grant = function (array $screens, array $abilities): array {
             $out = [];
             foreach ($screens as $screen) {

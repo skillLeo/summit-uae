@@ -6,7 +6,7 @@
   "ar": "8bbd66524a55dadba565b8a7f8e7881d",
   "ru": "177496e2a685da7e9c7f0cba96063b0f"
  },
- "room": 141.3,
+ "room": 131.3,
  "fields": {
   "en": {
    "cheque": {
@@ -30,7 +30,7 @@
     ],
     "words": [
      66.8,
-     190.8,
+     190.7,
      97.9,
      18
     ],
@@ -42,7 +42,7 @@
     ],
     "signature": [
      356,
-     214.8,
+     214.7,
      142,
      35.8
     ]
@@ -314,13 +314,13 @@
      28,
      201.5,
      324,
-     19.8
+     19.7
     ],
     "registration": [
      28,
      260.8,
      324,
-     19.8
+     19.7
     ],
     "renewal": [
      28,
@@ -376,7 +376,7 @@
    "messages": {
     "contact": [
      9,
-     33.3,
+     33.2,
      242,
      42
     ],
@@ -384,7 +384,7 @@
      101.8,
      87.2,
      56.3,
-     13.7
+     13.8
     ],
     "promise": [
      20,
@@ -410,13 +410,13 @@
      28,
      114.3,
      304,
-     53.3
+     53.2
     ],
     "parties": [
      28,
      179.6,
      304,
-     24.7
+     24.8
     ],
     "instructions": [
      28,
@@ -454,7 +454,7 @@
     ],
     "words": [
      74,
-     190.8,
+     190.7,
      123,
      18
     ],
@@ -466,7 +466,7 @@
     ],
     "signature": [
      356,
-     214.8,
+     214.7,
      142,
      35.8
     ]
@@ -648,98 +648,98 @@
  "labels": {
   "en": {
    "cheque": {
-    "memo": 47.4,
-    "date": 23.7,
-    "figures": 47.4
+    "memo": 75.7,
+    "date": 25.2,
+    "figures": 75.7
    },
    "contract": {
-    "parties": 47.4,
-    "wage": 47.4,
-    "notice": 23.7
+    "parties": 50.5,
+    "wage": 50.5,
+    "notice": 25.2
    },
    "tenancy": {
-    "period": 23.7,
-    "rent": 23.7,
-    "renewal": 47.4
+    "period": 25.2,
+    "rent": 25.2,
+    "renewal": 50.5
    },
    "transfer": {
-    "amount": 23.7,
-    "wallet": 23.7,
-    "txid": 47.4
+    "amount": 50.5,
+    "wallet": 25.2,
+    "txid": 50.5
    },
    "messages": {
-    "contact": 47.4,
-    "date": 47.4,
-    "promise": 47.4
+    "contact": 75.7,
+    "date": 50.5,
+    "promise": 50.5
    },
    "notice": {
-    "case": 23.7,
-    "hearing": 23.7,
-    "instructions": 47.4
+    "case": 25.2,
+    "hearing": 25.2,
+    "instructions": 50.5
    }
   },
   "ar": {
    "cheque": {
-    "memo": 52.2,
-    "date": 26.1,
-    "figures": 26.1
+    "memo": 55.5,
+    "date": 27.7,
+    "figures": 27.7
    },
    "contract": {
-    "parties": 26.1,
-    "wage": 26.1,
-    "notice": 26.1
+    "parties": 55.5,
+    "wage": 55.5,
+    "notice": 27.8
    },
    "tenancy": {
-    "period": 26.1,
-    "rent": 26.1,
-    "renewal": 26.1
+    "period": 27.8,
+    "rent": 27.8,
+    "renewal": 55.5
    },
    "transfer": {
-    "amount": 26.1,
-    "wallet": 26.1,
-    "txid": 26.1
+    "amount": 27.8,
+    "wallet": 27.8,
+    "txid": 55.5
    },
    "messages": {
-    "contact": 26.1,
-    "date": 26.1,
-    "promise": 26.1
+    "contact": 55.5,
+    "date": 27.8,
+    "promise": 27.8
    },
    "notice": {
-    "case": 26.1,
-    "hearing": 26.1,
-    "instructions": 26.1
+    "case": 27.8,
+    "hearing": 27.8,
+    "instructions": 27.8
    }
   },
   "ru": {
    "cheque": {
-    "memo": 71.2,
-    "date": 23.7,
-    "figures": 47.4
+    "memo": 100.9,
+    "date": 25.2,
+    "figures": 75.7
    },
    "contract": {
-    "parties": 47.4,
-    "wage": 47.4,
-    "notice": 47.4
+    "parties": 50.5,
+    "wage": 75.7,
+    "notice": 50.5
    },
    "tenancy": {
-    "period": 23.7,
-    "rent": 47.4,
-    "renewal": 47.4
+    "period": 25.2,
+    "rent": 50.5,
+    "renewal": 50.5
    },
    "transfer": {
-    "amount": 23.7,
-    "wallet": 47.4,
-    "txid": 47.4
+    "amount": 25.2,
+    "wallet": 50.5,
+    "txid": 75.7
    },
    "messages": {
-    "contact": 23.7,
-    "date": 23.7,
-    "promise": 47.4
+    "contact": 50.5,
+    "date": 50.5,
+    "promise": 50.5
    },
    "notice": {
-    "case": 23.7,
-    "hearing": 23.7,
-    "instructions": 47.4
+    "case": 25.2,
+    "hearing": 25.2,
+    "instructions": 50.5
    }
   }
  }

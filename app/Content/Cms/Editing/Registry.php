@@ -3,6 +3,8 @@
 namespace App\Content\Cms\Editing;
 
 use App\Content\Cms\Schema;
+use App\Models\Content\BlogCategory;
+use App\Models\Content\BlogPost;
 use App\Models\Content\CalculatorRuleSet;
 use App\Models\Content\CaseStudy;
 use App\Models\Content\ContentModel;
@@ -107,6 +109,15 @@ final class Registry
             ],
             NavigationMenu::class => ['name' => self::PLAIN, 'description' => self::PLAIN, 'items' => self::ITEMS],
             UiString::class => ['text' => self::TRANSLATABLE, 'note' => self::PLAIN],
+            BlogPost::class => [
+                'slug' => self::PLAIN, 'category' => self::PLAIN, 'practice_area' => self::PLAIN, 'featured' => self::PLAIN,
+                'date' => self::PLAIN, 'title' => self::TRANSLATABLE, 'excerpt' => self::TRANSLATABLE, 'body' => self::TRANSLATABLE,
+                'cover_image' => self::PLAIN, 'cover_alt' => self::TRANSLATABLE, 'tags' => self::TRANSLATABLE,
+                'seo_title' => self::TRANSLATABLE, 'meta_description' => self::TRANSLATABLE, 'og_image' => self::PLAIN,
+            ],
+            BlogCategory::class => [
+                'slug' => self::PLAIN, 'position' => self::PLAIN, 'name' => self::TRANSLATABLE, 'description' => self::TRANSLATABLE,
+            ],
             CalculatorRuleSet::class => [
                 'calculator' => self::PLAIN, 'version' => self::PLAIN, 'effective_from' => self::PLAIN,
                 'rules' => self::JSON, 'legal_basis' => self::TRANSLATABLE,
@@ -143,6 +154,8 @@ final class Registry
             'navigation_menu' => NavigationMenu::class,
             'ui_string' => UiString::class,
             'calculator_rule_set' => CalculatorRuleSet::class,
+            'blog_post' => BlogPost::class,
+            'blog_category' => BlogCategory::class,
         ];
     }
 
@@ -160,8 +173,8 @@ final class Registry
         $locale ??= app()->getLocale();
         $column = match ($record::class) {
             Page::class => 'h1',
-            Service::class, Guide::class, CaseStudy::class, Situation::class, DocumentSample::class => 'title',
-            GuideCategory::class, FaqCategory::class, TeamMember::class => 'name',
+            Service::class, Guide::class, CaseStudy::class, Situation::class, DocumentSample::class, BlogPost::class => 'title',
+            GuideCategory::class, FaqCategory::class, TeamMember::class, BlogCategory::class => 'name',
             Faq::class => 'question',
             SpecialistSite::class => 'label',
             default => null,

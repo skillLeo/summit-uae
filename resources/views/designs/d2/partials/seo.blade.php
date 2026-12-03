@@ -27,7 +27,21 @@
     @foreach ($seo['alternates'] as $hreflang => $href)
         <link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
     @endforeach
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{{ $seo['og_type'] ?? 'website' }}">
+    @isset($seo['article'])
+        <meta property="article:published_time" content="{{ $seo['article']['published'] }}">
+        <meta property="article:modified_time" content="{{ $seo['article']['modified'] }}">
+        @if (filled($seo['article']['section']))
+            <meta property="article:section" content="{{ $seo['article']['section'] }}">
+        @endif
+        @foreach ($seo['article']['tags'] as $tag)
+            <meta property="article:tag" content="{{ $tag }}">
+        @endforeach
+    @endisset
+    @if (request()->route() !== null && \App\Support\Blog::visible())
+        {{-- The blog's RSS feed of this language (App\Support\Blog), on every page while the blog exists. --}}
+        <link rel="alternate" type="application/rss+xml" title="{{ d2p('blog.feed') }}" href="{{ \App\Support\SiteUrl::canonical(\App\Support\Blog::indexPath().'feed.xml') }}">
+    @endif
     <meta property="og:site_name" content="{{ ui('brand.name') }}">
     <meta property="og:title" content="{{ $seo['title'] }}">
     @if ($seo['description'])

@@ -153,10 +153,10 @@ final class HeroTest extends TestCase
         $this->assertMatchesRegularExpression('/<p class="hero-pager__name" aria-live="polite" data-pager-name[^>]*>'.preg_quote(e(Docs::name('cheque')), '/').'<\/p>/', $pager, 'the document name, a polite live region');
         // The pile wraps around (the owner's autoplay amends D17): previous and next are always enabled.
         $this->assertStringNotContainsString('aria-disabled', $pager, 'previous and next always lead somewhere');
-        $this->assertSame(2, preg_match_all('/class="btn btn--secondary btn--40 icon-btn hero-pager__step"/', $pager), 'the 40 px previous / next buttons');
-        // The owner's autoplay (WCAG 2.2.2): a visible 40 px pause / play toggle beside previous / next, named after what
+        $this->assertSame(2, preg_match_all('/class="btn btn--secondary btn--44 icon-btn hero-pager__step"/', $pager), 'the 44 px previous / next buttons (client, 2026-12-03)');
+        // The owner's autoplay (WCAG 2.2.2): a visible 44 px pause / play toggle beside previous / next, named after what
         // a press does, both glyphs printed (CSS shows one), the segments' fills for its timer.
-        $this->assertMatchesRegularExpression('/<button type="button" class="btn btn--secondary btn--40 icon-btn hero-pager__toggle"\s+aria-label="'.preg_quote(e(d2p('hero.pause')), '/').'" data-pager-toggle data-state="auto"\s+data-label-pause="'.preg_quote(e(d2p('hero.pause')), '/').'" data-label-play="'.preg_quote(e(d2p('hero.play')), '/').'"\s+data-copy-status="proposed"\s*>/', $pager);
+        $this->assertMatchesRegularExpression('/<button type="button" class="btn btn--secondary btn--44 icon-btn hero-pager__toggle"\s+aria-label="'.preg_quote(e(d2p('hero.pause')), '/').'" data-pager-toggle data-state="auto"\s+data-label-pause="'.preg_quote(e(d2p('hero.pause')), '/').'" data-label-play="'.preg_quote(e(d2p('hero.play')), '/').'"\s+data-copy-status="proposed"\s*>/', $pager);
         $this->assertSame(1, preg_match_all('/data-icon="pause"/', $pager));
         $this->assertSame(1, preg_match_all('/data-icon="play"/', $pager));
         $this->assertSame(6, substr_count($pager, '<span class="hero-pager__fill" data-pager-fill></span>'), 'one fill per segment (a transform)');

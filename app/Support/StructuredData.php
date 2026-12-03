@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Content\Cms\HomeBlocks;
+use App\Content\Cms\MediaFiles;
 use App\Design\D2\Pending;
 
 /**
@@ -84,6 +85,13 @@ final class StructuredData
                 $page['mainEntity'] ??= ['@id' => $service['@id']];
             }
         }
+        if (($entry['type'] ?? null) === 'post') {
+            $posting = self::posting((string) $entry['code'], $canonical);
+            if ($posting !== null) {
+                $extra[] = $posting;
+                $page['mainEntity'] = ['@id' => $posting['@id']];
+            }
+        }
         if (($entry['code'] ?? null) === 'P03') {
             $articles = self::articles($canonical);
             if ($articles !== []) {
@@ -109,6 +117,10 @@ final class StructuredData
     /** @return string|list<string> */
     private static function pageType(?array $entry): string|array
     {
+        if (($entry['type'] ?? null) === 'blog') {
+            return 'CollectionPage';
+        }
+
         return match ($entry['code'] ?? null) {
             'P02', 'P03', 'P04' => 'CollectionPage',
             'P05' => 'FAQPage',
@@ -371,6 +383,50 @@ final class StructuredData
         }
 
         return $out;
+    }
+
+    /**
+     * A blog post (BlogPosting, a kind of Article): what the page shows: its title, summary, dates, cover, section and
+     * tags; the author and publisher are the organisation (never a person).
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function posting(string $slug, string $canonical): ?array
+    {
+        $post = Blog::post($slug);
+        if ($post === null) {
+            return null;
+        }
+        $org = ['@id' => SiteUrl::canonicalOrigin().'/#organization'];
+        $node = [
+            '@type' => 'BlogPosting',
+            '@id' => $canonical.'#article',
+            'url' => $canonical,
+            'headline' => $post['title'],
+            'inLanguage' => $post['locale'],
+            'datePublished' => $post['date'],
+            'dateModified' => $post['modified'],
+            'mainEntityOfPage' => ['@id' => $canonical.'#webpage'],
+            'isPartOf' => ['@type' => 'Blog', '@id' => SiteUrl::canonical(Blog::indexPath()).'#blog', 'name' => d2p('blog.title'), 'url' => SiteUrl::canonical(Blog::indexPath())],
+            'author' => $org,
+            'publisher' => $org,
+            'wordCount' => $post['words'],
+        ];
+        if ($post['excerpt'] !== '') {
+            $node['description'] = $post['excerpt'];
+        }
+        $image = $post['cover'] !== null ? MediaFiles::url($post['cover']) : null;
+        if (is_string($image) && $image !== '') {
+            $node['image'] = str_starts_with($image, 'http') ? $image : SiteUrl::canonical($image);
+        }
+        if ($post['category_name'] !== '') {
+            $node['articleSection'] = $post['category_name'];
+        }
+        if ($post['tags'] !== []) {
+            $node['keywords'] = implode(', ', $post['tags']);
+        }
+
+        return $node;
     }
 
     /** An answer (a string, or a list of paragraphs / {type: p, text} blocks) as plain text, paragraphs on their own lines. */

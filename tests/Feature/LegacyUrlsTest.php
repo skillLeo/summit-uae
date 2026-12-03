@@ -11,7 +11,7 @@ use Tests\TestCase;
  * The launch on summitlegaluae.com: every address of the old static site keeps working, so links and Google rankings
  * are kept (docs/launch/production-launch-checklist.md). The 60 pages of the old site's sitemap.xml (read on
  * 2026-11-26) are the new site's own addresses: each opens the same page (200), except the cancelled Legal Translation
- * service, a temporary 302 to Practice Areas (owner decision, PDF item 9). The old site's …/index.html copies and its
+ * service, a 301 to Practice Areas (PDF item 9; client feedback 2026-12-03: every old address a 301). The old site's …/index.html copies and its
  * /favicon-192.png answer with a 301 to the folder address and the current icon.
  */
 final class LegacyUrlsTest extends TestCase
@@ -106,7 +106,7 @@ final class LegacyUrlsTest extends TestCase
     {
         $response = $this->get($path);
         if (str_contains($path, '/practice-areas/legal-translation/')) {
-            $response->assertStatus(302);
+            $response->assertStatus(301);
             $this->assertSame('/'.substr($path, 1, 2).'/practice-areas/', parse_url((string) $response->headers->get('Location'), PHP_URL_PATH));
 
             return;
@@ -120,8 +120,8 @@ final class LegacyUrlsTest extends TestCase
     public function test_the_old_index_html_copy_of_a_page_redirects_to_its_folder(string $path): void
     {
         if (str_contains($path, '/practice-areas/legal-translation/')) {
-            // One hop: straight to Practice Areas with the removed service's temporary 302, never via its folder.
-            $this->get($path.'index.html')->assertStatus(302)->assertHeader('Location', '/'.substr($path, 1, 2).'/practice-areas/');
+            // One hop: straight to Practice Areas with a 301, never via its folder.
+            $this->get($path.'index.html')->assertStatus(301)->assertHeader('Location', '/'.substr($path, 1, 2).'/practice-areas/');
 
             return;
         }

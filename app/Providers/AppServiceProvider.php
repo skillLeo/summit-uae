@@ -67,6 +67,8 @@ class AppServiceProvider extends ServiceProvider
             'team_member' => TeamMember::class,
             'associated_site' => SpecialistSite::class,
             'situation' => Situation::class,
+            'blog_post' => \App\Models\Content\BlogPost::class,
+            'blog_category' => \App\Models\Content\BlogCategory::class,
             'document_sample' => DocumentSample::class,
             'navigation_menu' => NavigationMenu::class,
             'navigation_item' => NavigationItem::class,

@@ -77,6 +77,12 @@ return [
         'S10' => ['slug' => 'legal-translation', 'to' => 'P02'],
     ],
 
+    // The blog (client, 2026-12-03; App\Support\Blog): where its link sits in the main navigation, after the item with
+    // this nav key ("resources": next to Legal Resources; "contact": last). It shows only while a post is published.
+    'blog' => [
+        'nav_after' => env('SUMMIT_BLOG_NAV_AFTER', 'resources'),
+    ],
+
     // G01–G09 are sections of P03.
     'guides' => [
         'G01' => 'unpaid-salary',
