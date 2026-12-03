@@ -28,6 +28,10 @@
     inset-block-start: calc(100% + var(--s-2) + (var(--nav-line-h) - var(--navrow-h)) / 2);
     inset-inline: var(--pad-x);
     z-index: 1;
+
+    /* The page's width, centred, under the wider header (header.css). */
+    max-inline-size: var(--container);
+    margin-inline: auto;
     display: flex;
     flex-direction: column;
 

@@ -50,6 +50,19 @@
     z-index: var(--z-header);
   }
 
+  /* The header is wider than the page (owner, 2026-12-03): its bar and its navigation row hold up to 1440 px of content
+     (the page keeps 1200), with 40 px side padding from 1440 px windows (32 below), so the one-line logo fits beside
+     the full menu (App\Design\D2\Logo::oneLineFrom). The mega menu keeps the page's width (megamenu.css). */
+  .d2-header :is(.d2-header__bar, .d2-nav) {
+    max-inline-size: calc(var(--container-header) + 2 * var(--pad-x));
+  }
+
+  @media (width >= 90rem) {
+    .d2-header {
+      --pad-x: var(--pad-x-wide);
+    }
+  }
+
   /* ------------------------------------------------------------------ masthead */
   .d2-header__mast {
     --brand-h: 40px;                 /* the logo's height (web v2): two lines 40 on phones, 56 from 768 px; one line 40 */

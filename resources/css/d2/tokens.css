@@ -249,6 +249,8 @@
 
   /* ================================================================== layout (§3.4), mobile first */
   --container: 1200px;          /* content width at most; the side padding comes on top */
+  --container-header: 1440px;   /* the header's content width at most (wider than the page: the one-line logo fits) */
+  --pad-x-wide: 40px;           /* the header's side padding from 1440 px windows */
   --pad-x: 20px;                /* container side padding: 20, 24 from 640 px, 32 from 1024 px */
   --cols: 4;                    /* grid columns: 4, 8 from 768 px, 12 from 1024 px */
   --gutter: 16px;               /* grid gap: 16, 24 from 768 px */

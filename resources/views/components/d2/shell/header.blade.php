@@ -109,11 +109,15 @@
         </nav>
     </div>
 </header>
-@php $inlineFrom = $static ? null : \App\Design\D2\Logo::inlineFrom(app()->getLocale(), \App\Support\Blog::visible()); @endphp
+@php
+    $inlineFrom = $static ? null : \App\Design\D2\Logo::inlineFrom(app()->getLocale(), \App\Support\Blog::visible());
+    $toolsWidth = (int) ceil((float) (\App\Design\D2\Logo::measured()[app()->getLocale()]['tools'] ?? 0));
+@endphp
 @if ($inlineFrom !== null)
     {{-- Before the first paint: where the full menu fits beside the logo (measured: App\Design\D2\Logo::inlineFrom), it
-         starts in the bar, as header.js will put it, so the page never moves when that script runs (CLS 0). --}}
-    <script nonce="{{ Vite::cspNonce() }}">(function (h) { if (h && window.matchMedia('(min-width: {{ $inlineFrom }}px)').matches) h.classList.add('is-inline'); })(document.currentScript.previousElementSibling);</script>
+         starts in the bar, as header.js will put it, ending before the language menu's measured width (--tools-w), so
+         the page never moves when that script runs (CLS 0). --}}
+    <script nonce="{{ Vite::cspNonce() }}">(function (h) { if (h && window.matchMedia('(min-width: {{ $inlineFrom }}px)').matches) { h.classList.add('is-inline'); h.style.setProperty('--tools-w', '{{ $toolsWidth }}px'); } })(document.currentScript.previousElementSibling);</script>
 @endif
 @unless ($static)
     {{-- D48: the 6 % ink scrim under the open mega menu (header.css shows it with :has(); a click on it closes the

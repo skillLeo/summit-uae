@@ -23,8 +23,8 @@ ul{margin:0;padding-left:4.5mm}li{margin:0 0 .8mm}.two{display:grid;grid-templat
 <div class="grid"><div><div class="tile dark"><img src="${A}"></div><div class="cap">A · one line · on black (preferred)</div></div><div><div class="tile dark b"><img src="${B}"></div><div class="cap">B · two lines · on black (preferred)</div></div>
 <div><div class="tile white"><img src="${A}"></div><div class="cap">A on white</div></div><div><div class="tile white b"><img src="${B}"></div><div class="cap">B on white</div></div></div>
 <h2>Which version to use where</h2><table><tr><th>Use</th><th>Version</th><th>Files (folder)</th></tr>
-<tr><td>Website header, phones, narrow spaces, app and admin screens</td><td>B · two lines</td><td>3-web-two-line</td></tr>
-<tr><td>Website footer, e-mail signatures and headers, documents, letterheads, presentations, wide banners</td><td>A · one line</td><td>2-web-one-line</td></tr>
+<tr><td>Website header on laptops, tablets and phones, narrow spaces, app and admin screens</td><td>B · two lines</td><td>3-web-two-line</td></tr>
+<tr><td>Website header on wide screens, website footer, e-mail signatures and headers, documents, letterheads, presentations, wide banners</td><td>A · one line</td><td>2-web-one-line</td></tr>
 <tr><td>Social media profile pictures, stamps, watermarks, app icons</td><td>Shield only</td><td>4-shield-icon, 5-favicons</td></tr>
 <tr><td>Link previews (WhatsApp, LinkedIn, Facebook, X)</td><td>Share image</td><td>6-social-share</td></tr></table>
 <div class="two"><div><h2>Minimum size</h2><p>The name must stay readable: its capital letters at least <b>12 px</b> tall on screen (about 2 mm in print).</p><table>

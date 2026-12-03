@@ -12,8 +12,9 @@
     width and height of the file shown (no layout shift), the alt text "Summit Legal Consultancy", a link to the home
     page of the page language. The artwork is always left to right, also on Arabic pages (dir="ltr" on the picture);
     only its position mirrors with the page.
-      header  two lines (B, 40 px on phones, 56 from 768 px; 44 once scrolled from 1024 px: header.css), one line (A, 40,
-              36 once scrolled) from the width where it fits beside the full menu (Logo::oneLineFrom, measured): a media
+      header  one line (A, 40, 36 once scrolled) from the window width where it fits beside the full menu in the 1440 px
+              header with room to spare (Logo::oneLineFrom, measured: English and Arabic on wide windows, never Russian);
+              two lines (B, 40 px on phones, 56 from 768 px; 44 once scrolled from 1024 px: header.css) below it: a media
               query on the sources and the same query in a nonce'd <style>, so nothing is swapped by script.
       footer  one line (A, 48 px, scaled down to its column where that is narrower: logo.css; letters never under 13 px);
               two lines below 360 px windows, where even that would not fit

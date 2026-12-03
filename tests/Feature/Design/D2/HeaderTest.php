@@ -128,8 +128,8 @@ final class HeaderTest extends TestCase
     }
 
     /**
-     * Web logo v2 (client, 2026-12-03; App\Design\D2\Logo): the two-line logo (the one-line logo only where it fits
-     * beside the full menu: never with today's menu, measured), WebP and PNG at 1x to 3x with the real size of each,
+     * Web logo v2 (client, 2026-12-03; App\Design\D2\Logo): the one-line logo where it fits beside the full menu in
+     * the 1440 px header (measured: English and Arabic on wide windows), the two-line logo elsewhere, WebP and PNG at 1x to 3x with the real size of each,
      * the alt text "Summit Legal Consultancy", a link to the home page, left to right on every page.
      */
     #[DataProvider('locales')]
@@ -154,7 +154,21 @@ final class HeaderTest extends TestCase
         $source = $this->one($x, './/source[@type="image/webp"][@media="(min-width: 768px)"]', $picture);
         $this->assertStringContainsString(asset('images/brand/v2/logo-b-56@3x.v2.webp').' 3x', $source->getAttribute('srcset'));
         $this->assertSame((string) \App\Design\D2\Logo::size('b', 56)[0], $source->getAttribute('width'));
-        $this->assertSame([], array_filter(['en', 'ar', 'ru'], fn ($l) => \App\Design\D2\Logo::oneLineFrom($l, false) !== null), 'one line never fits beside today\'s full menu');
+        // One line (A) where it fits beside the full menu in the 1440 px header, with room to spare: English and Arabic
+        // on wide windows (laptops up to 1366 px keep two lines), never Russian.
+        foreach (['en', 'ar'] as $l) {
+            $from = \App\Design\D2\Logo::oneLineFrom($l, false);
+            $this->assertNotNull($from, "one line fits in {$l}");
+            $this->assertGreaterThan(1366, $from, "{$l}: laptops keep two lines");
+            $this->assertLessThanOrEqual(1440, $from, "{$l}: one line from 1440 px windows");
+        }
+        $this->assertNull(\App\Design\D2\Logo::oneLineFrom('ru', false), 'Russian: one line never fits beside its full menu');
+        if ($locale !== 'ru') {
+            $from = \App\Design\D2\Logo::oneLineFrom($locale, \App\Support\Blog::visible());
+            $one = $this->one($x, './/source[@type="image/webp"][@media="(min-width: '.$from.'px)"]', $picture);
+            $this->assertStringContainsString(asset('images/brand/v2/logo-a-40@2x.v2.webp').' 2x', $one->getAttribute('srcset'));
+            $this->assertSame((string) \App\Design\D2\Logo::size('a', 40)[0], $one->getAttribute('width'));
+        }
         $this->assertGreaterThanOrEqual(12, \App\Design\D2\Logo::capHeight('b', \App\Design\D2\Logo::PHONE_B), 'letters at least 12 px tall');
 
         // The full lockup always: no shield standing in for it, no subtitle under the name.
