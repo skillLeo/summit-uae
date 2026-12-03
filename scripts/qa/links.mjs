@@ -12,7 +12,7 @@
  *    <a href>, <area href>, <link href> (canonical, alternate, manifest, icons, preloads) and <img src>, plus the
  *    URLs in the page's JSON-LD.
  * 3. Checks each internal target: it must answer 200, or a deliberate redirect (a 301/302 that ends on a 200 page,
- *    for example the Legal Translation address that is sent to the Practice Areas page with a 301);
+ *    for example the Legal Translation address that the owner sends to the Practice Areas page with a 302);
  *    every #fragment must exist on the target page (an element with that id, or <a name>).
  * 4. Reports, as failures: broken targets (4xx/5xx, redirect loops, chains over 5), missing anchors, and any
  *    internal link to an old numbered or WordPress-style address (*.html, /wp-content/, /wp-admin/, /wp-json/,

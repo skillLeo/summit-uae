@@ -13,7 +13,8 @@ namespace App\Support;
  *     services …) → that page in the same language;
  *   - a page written as a file (about.html, …/index.html, index.php) → the page;
  *   - the old site's logo files (/assets/logo.png, /assets/logo/logo.png) → the current logo.
- * One 301, root-relative (SiteUrl::redirectTarget), to the final address: never a chain.
+ * One 301 (a removed practice area's addresses: its temporary 302), root-relative (SiteUrl::redirectTarget), to the
+ * final address: never a chain.
  */
 final class LegacyAddresses
 {
@@ -36,6 +37,18 @@ final class LegacyAddresses
         'assets/logo.png' => 'images/d2/brand/lockup@2x.png',
         'assets/logo/logo.png' => 'images/d2/brand/lockup@2x.png',
     ];
+
+    /** A removed practice area's addresses are a temporary 302 (owner decision); every other old address a 301. */
+    public static function status(string $path): int
+    {
+        foreach ((array) config('summit.retired_services') as $retired) {
+            if (preg_match('#(?:^|/)practice-areas?/'.preg_quote((string) $retired['slug'], '#').'(?:/|\.html?$|$)#', strtolower($path)) === 1) {
+                return 302;
+            }
+        }
+
+        return 301;
+    }
 
     /** The target of an old address (a root-relative path), or null: then it is a 404. */
     public static function target(string $path): ?string

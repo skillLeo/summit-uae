@@ -35,10 +35,10 @@ Route::get('/robots.txt', [SiteController::class, 'robots'])->name('robots');
 // docs/launch/production-launch-checklist.md.
 Route::get('{legacyIndex}', function (string $legacyIndex) {
     $folder = substr($legacyIndex, 0, -strlen('index.html'));
-    // A removed practice area's old file goes straight to that area's own target (one hop, a 301).
+    // A removed practice area's old file goes straight to that area's own target (one hop, its temporary 302).
     foreach ((array) config('summit.retired_services') as $retired) {
         if (preg_match('#^([a-z]{2})/practice-areas/'.preg_quote((string) $retired['slug'], '#').'/$#', $folder, $m) === 1) {
-            return new RedirectResponse(SiteUrl::pagePath((string) $retired['to'], $m[1]), 301);
+            return new RedirectResponse(SiteUrl::pagePath((string) $retired['to'], $m[1]), 302);
         }
     }
 
@@ -67,12 +67,12 @@ Route::prefix('{locale}')
             Route::get('practice-areas/{service}/', [PagePreviewController::class, 'service'])
                 ->whereIn('service', array_values(config('summit.services')))
                 ->name('service');
-            // A practice area taken off the site (Legal Translation, client PDF item 9): a 301 to its page in the same
-            // language (Practice Areas; client feedback 2026-12-03: every old address a 301). Point it at the
-            // replacement (Powers of Attorney) once that is live: config summit.retired_services 'to'.
+            // A practice area taken off the site (Legal Translation, client PDF item 9, owner decision): a temporary 302 to
+            // its page in the same language (Practice Areas). Once Powers of Attorney is live: a 301 to that page
+            // (config summit.retired_services 'to', and the status here and in App\Support\LegacyAddresses).
             foreach ((array) config('summit.retired_services') as $code => $retired) {
                 // (SetLocale has set the page language and taken {locale} out of the route parameters)
-                Route::get('practice-areas/'.$retired['slug'].'/', fn () => redirect()->away(SiteUrl::target((string) $retired['to']), 301))
+                Route::get('practice-areas/'.$retired['slug'].'/', fn () => redirect()->away(SiteUrl::target((string) $retired['to']), 302))
                     ->name('retired-service.'.$code);
             }
 
@@ -100,5 +100,5 @@ Route::fallback(function (Request $request) {
     $to = $request->isMethodSafe() ? LegacyAddresses::target($request->path()) : null;
     abort_if($to === null, 404);
 
-    return new RedirectResponse($to.(($q = $request->getQueryString()) ? '?'.$q : ''), 301);
+    return new RedirectResponse($to.(($q = $request->getQueryString()) ? '?'.$q : ''), LegacyAddresses::status($request->path()));
 });

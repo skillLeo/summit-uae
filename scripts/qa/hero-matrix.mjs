@@ -29,7 +29,17 @@ for (const lang of LANGS) {
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
-        await page.goto(`${BASE}/${lang}/`, { waitUntil: 'networkidle' });
+        // A slow line or the host's bot check: wait longer and try again (only our page counts).
+        for (let attempt = 1; ; attempt++) {
+            try {
+                const r = await page.goto(`${BASE}/${lang}/`, { waitUntil: 'networkidle', timeout: 90000 });
+                if (r?.status() === 200 && (await page.locator('.hero').count())) break;
+            } catch (e) {
+                if (attempt >= 4) throw e;
+            }
+            if (attempt >= 4) throw new Error('not our page after 4 attempts');
+            await page.waitForTimeout(8000 * attempt);
+        }
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(400);
         const m = await page.evaluate(() => {

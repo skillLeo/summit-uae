@@ -36,8 +36,8 @@ final class InternalLinksTest extends TestCase
     public function test_an_unpublished_practice_area_leaves_the_menus(): void
     {
         // Legal Translation is unpublished (client PDF item 9, owner decision 6): no link to it, and its old address
-        // answers a 301 to Practice Areas.
-        $this->get('/en/practice-areas/legal-translation/')->assertStatus(301)->assertRedirect(\App\Support\SiteUrl::page('P02', 'en'));
+        // answers a temporary 302 to Practice Areas.
+        $this->get('/en/practice-areas/legal-translation/')->assertStatus(302)->assertRedirect(\App\Support\SiteUrl::page('P02', 'en'));
         foreach (['/en/about/', '/ar/', '/ru/practice-areas/labor-law/', '/en/practice-areas/'] as $path) {
             $html = (string) $this->get($path)->assertOk()->getContent();
             $this->assertStringNotContainsString('/practice-areas/legal-translation/"', $html, $path);
