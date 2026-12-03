@@ -158,10 +158,11 @@ final class StructuredData
             'logo' => [
                 '@type' => 'ImageObject',
                 '@id' => $origin.'/#logo',
-                'url' => $origin.'/icons/icon-512.png',
-                'contentUrl' => $origin.'/icons/icon-512.png',
-                'width' => 512,
-                'height' => 512,
+                // The two-line logo on black, square (web logo v2: scripts/brand/logo-v2-social.mjs).
+                'url' => $origin.'/images/brand/v2/logo-square-600.v2.png',
+                'contentUrl' => $origin.'/images/brand/v2/logo-square-600.v2.png',
+                'width' => 600,
+                'height' => 600,
                 'caption' => ui('brand.logo_alt'),
             ],
             'image' => ['@id' => $origin.'/#logo'],

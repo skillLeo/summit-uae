@@ -95,7 +95,7 @@ final class AdminPanelTest extends TestCase
 
         $this->assertStringContainsString('class="slc-langs"', $html);
         $this->assertStringContainsString('href="?lang=ar"', $html);
-        $this->assertStringContainsString('/images/admin/logo-tile.png', $html);
+        $this->assertStringContainsString('/images/brand/v2/logo-b-40@2x.v2.webp 2x', $html);
         // Self-hosted Design 2 fonts, no Inter, no font CDN, no avatar service.
         $this->assertStringContainsString('data-admin-fonts', $html);
         $this->assertStringNotContainsString('fonts.bunny.net', $html);

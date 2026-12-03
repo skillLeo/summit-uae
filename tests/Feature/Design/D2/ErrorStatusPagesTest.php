@@ -111,7 +111,8 @@ final class ErrorStatusPagesTest extends TestCase
         // Design 2.1 (D01, D03, D04, D06, D13): the code is a plain label (no eyebrow), the brand bar is the official
         // lockup (no tile, no wordmark set in a font), no metal seal, no glyph on the buttons, no object tiles.
         $this->assertStringContainsString('<p class="err__code"><bdi dir="ltr">'.$status.'</bdi></p>', $html);
-        $this->assertStringContainsString('<svg class="err-brand__lockup" aria-hidden="true" focusable="false"', $html);
+        $this->assertStringContainsString('class="d2-logo d2-logo--sheet err-brand"', $html);
+        $this->assertStringContainsString('logo-b-44@2x.v2.png 2x', $html);
         $this->assertStringNotContainsString('err-brand__tile', $html);
         $this->assertStringNotContainsString('err-brand__name', $html);
         $this->assertStringNotContainsString('err-art__seal', $html);
@@ -144,7 +145,7 @@ final class ErrorStatusPagesTest extends TestCase
                 app()->setLocale($locale);
                 $this->assertStringContainsString('<title>'.e(d2p("errors.title_{$status}")).' | '.e(ui('brand.name')).'</title>', $html);
                 $this->assertStringContainsString('<a class="skip-link" href="#main-content">'.e(ui('a11y.skip_to_content')).'</a>', $html);
-                $this->assertStringContainsString('<a class="err-brand" href="'.url('/').'/'.$locale.'/" aria-label="'.e(ui('brand.logo_alt')).'">', $html);
+                $this->assertMatchesRegularExpression('#<a class="d2-logo d2-logo--sheet err-brand"\s+href="'.preg_quote(url('/').'/'.$locale.'/', '#').'"\s*>#', $html);
                 // The copyright line with the current Asia/Dubai year (brief §5.2), as the shell's footer.
                 $year = (string) now('Asia/Dubai')->year;
                 $this->assertStringContainsString('<p class="err-foot__text">'.e((string) preg_replace('/\b\d{4}\b/u', $year, ui('footer.copyright'), 1)).'</p>', $html);

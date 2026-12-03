@@ -151,7 +151,7 @@
     @endif
     <header class="err-bar">
         <div class="container err-bar__inner">
-            <a class="err-brand" href="{{ $home }}" aria-label="{{ $logoAlt }}">{!! $brandSvg('lockup.svg', 'err-brand__lockup') !!}</a>
+            <x-d2.logo context="sheet" class="err-brand" :href="$home" :priority="true" />
         </div>
     </header>
 

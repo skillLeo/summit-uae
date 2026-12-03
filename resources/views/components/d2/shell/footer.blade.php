@@ -53,9 +53,6 @@
     $website = rtrim((string) config('summit.canonical_host'), '/');
     $websiteLabel = (string) preg_replace('#^https?://#', '', $website);
 
-    // Official lockup (resources/brand/lockup.svg, fill="currentColor"): inlined, gold on dark.
-    $lockup = trim((string) preg_replace('/<\?xml.*?\?>|<!--.*?-->/s', '', (string) @file_get_contents(resource_path('brand/lockup.svg'))));
-    $lockup = (string) preg_replace('/<svg\b/', '<svg class="d2-footer__lockup" aria-hidden="true" focusable="false"', $lockup, 1);
 @endphp
 <footer {{ $attributes->class(['d2-footer', 'on-dark']) }} aria-labelledby="{{ $p }}-title">
     <div class="container">
@@ -64,7 +61,7 @@
         <div class="d2-footer__top" id="{{ $p }}-nav">
             <div class="d2-footer__col d2-footer__brand">
                 <div class="d2-footer__intro">
-                    <a class="d2-footer__logo" href="{{ SiteUrl::home() }}" aria-label="{{ ui('brand.logo_alt') }}">{!! $lockup !!}</a>
+                    <x-d2.logo context="footer" class="d2-footer__logo" />
                     <p class="d2-footer__desc">{{ ui('footer.description') }}</p>
                 </div>
 

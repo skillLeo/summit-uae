@@ -75,12 +75,6 @@
     border-radius: var(--radius-control);
   }
 
-  /* 72 px tall (286 px wide): the lockup's own wordmark (about 15 % of its height) stays legible. */
-  .d2-footer__lockup {
-    inline-size: auto;
-    block-size: calc(var(--s-16) + var(--s-2));
-  }
-
   .d2-footer__desc {
     color: var(--on-dark-2);
     font-size: var(--fs-body);

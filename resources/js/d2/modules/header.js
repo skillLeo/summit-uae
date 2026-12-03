@@ -35,8 +35,8 @@ export const MIN_SCROLL = 8;
 /** Back to the top state only this far above the threshold (no flicker at the edge). */
 export const HYSTERESIS = 8;
 
-/** The lockup in the compact bar from 1024 px: 48 of its 56 px (header.css, --lockup-scale; the owner, 2026-11-25). */
-export const COMPACT_SCALE = 48 / 56;
+/** The logo in the compact bar from 1024 px when CSS gives none: the two-line logo's 44 of 56 px (header.css --lockup-compact). */
+export const COMPACT_SCALE = 44 / 56;
 
 /** The least space between the lockup and the first label when the row rides in the bar. */
 export const BRAND_GAP = 32;
@@ -128,7 +128,8 @@ function measure(header) {
     const collapsed = overflows(labels - pad, contentWidth(nav));
     header.classList.toggle('is-nav-collapsed', collapsed);
 
-    return rowFit({ rowShown: true, collapsed, lockup: lockupWidth, labels, gap, tools: toolsWidth, bar: barWidth });
+    const scale = parseFloat(getComputedStyle(header).getPropertyValue('--lockup-compact')) || COMPACT_SCALE;
+    return rowFit({ rowShown: true, collapsed, lockup: lockupWidth, labels, gap, tools: toolsWidth, bar: barWidth, scale });
 }
 
 /** The header's state machine: scroll position x fit. Returns refresh(), which measures again and re-applies. */

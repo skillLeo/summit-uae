@@ -68,7 +68,8 @@ final class FooterTest extends TestCase
             $this->assertStringNotContainsString('on-night', $footer);
             // The approved H2 (visually the official lockup, which carries the brand name as its link name).
             $this->assertStringContainsString('<h2 class="sr-only" id="d2-footer-title">'.e(ui('footer.brand')).'</h2>', $footer);
-            $this->assertMatchesRegularExpression('/<a class="d2-footer__logo" href="'.preg_quote(SiteUrl::home(), '/').'" aria-label="'.preg_quote(e(ui('brand.logo_alt')), '/').'"><svg class="d2-footer__lockup" aria-hidden="true" focusable="false"/', $footer);
+            $this->assertMatchesRegularExpression('/<a class="d2-logo d2-logo--footer d2-footer__logo"\s+href="'.preg_quote(SiteUrl::home(), '/').'"\s*>/', $footer);
+            $this->assertStringContainsString('alt="Summit Legal Consultancy"', $footer);
             $this->assertStringContainsString('<p class="d2-footer__desc">'.e(ui('footer.description')).'</p>', $footer);
             // Every id other components link to stays (the tab bar's and the header's no-JS targets among them).
             foreach (['d2-footer-nav', 'd2-footer-practice', 'd2-footer-resources', 'd2-footer-useful', 'd2-footer-specialist', 'd2-footer-languages', 'd2-footer-languages-label'] as $id) {
@@ -178,8 +179,8 @@ final class FooterTest extends TestCase
             app()->setLocale($locale);
             $footer = $this->footer($this->d2("/{$locale}/about/"));
 
-            // The lockup: the gold vector inline, in --on-dark-gold, with no box behind it.
-            $this->assertMatchesRegularExpression('/<a class="d2-footer__logo" href="'.preg_quote(SiteUrl::home(), '/').'" aria-label="[^"]+"><svg class="d2-footer__lockup" aria-hidden="true" focusable="false"/', $footer);
+            // The one-line logo (web v2: 48 px, 40 px on small phones, two lines below 360 px), with no box behind it.
+            $this->assertMatchesRegularExpression('/<source type="image\/webp" srcset="[^"]*logo-a-48@1x\.v2\.webp 1x[^"]*" width="440" height="48"\s+media="\(min-width: 360px\)"/', $footer);
             $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(resource_path('css/d2/components/footer.css')));
             $this->assertMatchesRegularExpression('/\.d2-footer__logo \{\s*display: inline-flex;\s*color: var\(--on-dark-gold\);\s*border-radius: var\(--radius-control\);\s*\}/', $css, 'no background, border or padding behind the lockup');
             $this->assertDoesNotMatchRegularExpression('/\.d2-footer__(logo|lockup)[^{]*\{[^}]*(background|border:|outline:|padding|box-shadow)/', $css);

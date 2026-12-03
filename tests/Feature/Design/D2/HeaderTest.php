@@ -127,7 +127,11 @@ final class HeaderTest extends TestCase
         $this->assertSame('page', $this->one($x, '//header//a[contains(@class,"megamenu__item")][@data-code="S06"]')->getAttribute('aria-current'));
     }
 
-    /** brief §3.8, D13: the official lockup (not the mark in a black tile), the approved logo alt text as the brand link's name. */
+    /**
+     * Web logo v2 (client, 2026-12-03; App\Design\D2\Logo): the two-line logo (the one-line logo only where it fits
+     * beside the full menu: never with today's menu, measured), WebP and PNG at 1x to 3x with the real size of each,
+     * the alt text "Summit Legal Consultancy", a link to the home page, left to right on every page.
+     */
     #[DataProvider('locales')]
     public function test_the_brand_is_the_official_lockup_with_the_approved_name(string $locale): void
     {
@@ -136,17 +140,22 @@ final class HeaderTest extends TestCase
         $this->assertSame(SiteUrl::home(), $brand->getAttribute('href'), 'the brand links to the home page (P01)');
         $this->assertSame('page', $brand->getAttribute('aria-current'));
 
-        $manifest = json_decode((string) file_get_contents(public_path('images/d2/brand/manifest.json')), true);
-        $img = $this->one($x, './/picture[contains(@class,"d2-brand__lockup")]//img', $brand);
-        $this->assertSame(ui('brand.logo_alt'), $img->getAttribute('alt'), 'the approved logo alt text names the link');
-        $this->assertSame((string) $manifest['files']['lockup@1x.png']['width'], $img->getAttribute('width'));
-        $this->assertSame('56', $img->getAttribute('height'));
-        $this->assertSame(asset('images/d2/brand/lockup@1x.png'), $img->getAttribute('src'));
+        $picture = $this->one($x, './/picture[contains(@class,"d2-brand__lockup")]', $brand);
+        $this->assertSame('ltr', $picture->getAttribute('dir'), 'the artwork is left to right on every page');
+        $img = $this->one($x, './/img', $picture);
+        $this->assertSame('Summit Legal Consultancy', $img->getAttribute('alt'));
+        $this->assertSame('high', $img->getAttribute('fetchpriority'));
+        [$w, $h] = \App\Design\D2\Logo::size('b', \App\Design\D2\Logo::PHONE_B);
+        $this->assertSame([(string) $w, (string) $h], [$img->getAttribute('width'), $img->getAttribute('height')]);
         foreach (['1x', '2x', '3x'] as $density) {
-            $this->assertStringContainsString(asset("images/d2/brand/lockup@{$density}.png")." {$density}", $img->getAttribute('srcset'));
+            $this->assertStringContainsString(asset("images/brand/v2/logo-b-40@{$density}.v2.png")." {$density}", $img->getAttribute('srcset'));
+            $this->assertFileExists(public_path("images/brand/v2/logo-b-56@{$density}.v2.webp"));
         }
-        $source = $this->one($x, './/picture//source[@type="image/webp"]', $brand);
-        $this->assertStringContainsString(asset('images/d2/brand/lockup@3x.webp').' 3x', $source->getAttribute('srcset'));
+        $source = $this->one($x, './/source[@type="image/webp"][@media="(min-width: 768px)"]', $picture);
+        $this->assertStringContainsString(asset('images/brand/v2/logo-b-56@3x.v2.webp').' 3x', $source->getAttribute('srcset'));
+        $this->assertSame((string) \App\Design\D2\Logo::size('b', 56)[0], $source->getAttribute('width'));
+        $this->assertSame([], array_filter(['en', 'ar', 'ru'], fn ($l) => \App\Design\D2\Logo::oneLineFrom($l, false) !== null), 'one line never fits beside today\'s full menu');
+        $this->assertGreaterThanOrEqual(12, \App\Design\D2\Logo::capHeight('b', \App\Design\D2\Logo::PHONE_B), 'letters at least 12 px tall');
 
         // The full lockup always: no shield standing in for it, no subtitle under the name.
         $this->assertSame(0, $x->query('.//*[local-name()="svg"]', $brand)->length, 'no shield alone, ever');
@@ -411,9 +420,9 @@ final class HeaderTest extends TestCase
         $this->assertMatchesRegularExpression('/\.d2-header \.langmenu__trigger\s*\{\s*color: var\(--on-dark-3\);/', $css);
         $this->assertDoesNotMatchRegularExpression('/gradient|backdrop-filter/', $css);
         $this->assertDoesNotMatchRegularExpression('/d2-brand__mark|is-docked|--brand-w/', $css, 'the shield and its docking spacer are gone');
-        // D13 + QA round 1: a 48 px lockup on tablets (the 72 px masthead), 56 px from 1024 px.
+        // Web logo v2: two lines, 40 px on phones, 56 px from 768 px (the 72 and 88 px mastheads).
         $this->assertStringContainsString('block-size: var(--brand-h);', $css);
-        $this->assertMatchesRegularExpression('/@container d2-header \(width >= 48rem\)\s*\{[^@]*\.d2-header__mast\s*\{\s*--brand-h: var\(--s-12\);/', $css);
+        $this->assertMatchesRegularExpression('/@container d2-header \(width >= 48rem\)\s*\{[^@]*\.d2-header__mast\s*\{\s*--brand-h: 56px;/', $css);
 
         // D13 + the client's item 1: the seven labels ride in the bar, at its end before the tools, where header.js
         // measures that they fit beside the lockup (centred on the 88 px masthead at the top of the page, on the 72 px
@@ -424,7 +433,8 @@ final class HeaderTest extends TestCase
         $this->assertMatchesRegularExpression('/\.d2-header\.is-inline\s*\{[^}]*\.d2-header__navrow\s*\{[^}]*z-index: 1;\s*pointer-events: none;\s*background: none;/', $css);
         $this->assertMatchesRegularExpression('/\.d2-nav__list\s*\{\s*justify-content: flex-end;\s*margin-inline-start: 0;\s*&::after\s*\{\s*flex: none;\s*inline-size: calc\(var\(--tools-w\) \+ var\(--s-4\) - var\(--nav-pad\)\);/', $css);
         $this->assertMatchesRegularExpression('/\.d2-header\.is-lifted\s*\{\s*margin-block-end: var\(--navrow-h\);/', $css, 'no layout shift when the row leaves the flow by scrolling');
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-scrolled\s*\{\s*--lockup-scale: 0\.8571;/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-header\.is-scrolled\s*\{\s*--lockup-scale: var\(--lockup-compact\);/', $css);
+        $this->assertStringContainsString('--lockup-compact: 0.7857;', $css, 'the two-line logo eases from 56 to 44 px (web logo v2)');
         $this->assertStringContainsString('scale: var(--lockup-scale);', $css);
         $this->assertMatchesRegularExpression('/\.d2-header\.is-tucked\s*\{[^}]*\.d2-header__navrow\s*\{\s*visibility: hidden;\s*opacity: 0;\s*translate: 0 -100%;/', $css);
         $this->assertMatchesRegularExpression('/\.d2-header\.is-docking \.d2-nav__link\s*\{\s*animation: d2-nav-dock var\(--dur-enter\) var\(--ease-out\) both;/', $css);

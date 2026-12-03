@@ -12,7 +12,7 @@ use Spatie\LaravelSettings\Settings;
  *                        brand, in its own form), so it is stored empty and not applied to the public pages
  *   default_description  {en, ar, ru} or null: used by App\Support\Seo::make() only for a page that has no meta
  *                        description of its own; today none (null), so no page changes
- *   default_og_image     a Media Library uuid or null: today none (the layouts use public/images/og-default.png)
+ *   default_og_image     a Media Library uuid or null: today none (the layouts use public/images/og/summit-share.v2.png)
  *   robots_index         true: pages may be indexed (App\Support\Seo::make() also honours config summit.noindex,
  *                        SUMMIT_NOINDEX, which always wins); false adds "noindex, follow" to every page
  */

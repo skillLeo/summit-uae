@@ -70,7 +70,7 @@ class AdminPanelProvider extends PanelProvider
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureTwoFactor::class)
             ->brandName(fn (): string => AdminBrand::name())
             ->brandLogo(fn () => AdminBrand::logo())
-            ->brandLogoHeight('2.5rem')
+            ->brandLogoHeight('3.5rem')
             ->favicon(AdminBrand::FAVICON)
             ->colors(AdminPalette::colors())
             ->font('D2 Sans', provider: LocalFontProvider::class)

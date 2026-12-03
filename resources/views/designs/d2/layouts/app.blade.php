@@ -24,6 +24,13 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    {{-- The header logo, the first image of every page (<x-d2.logo context="header">): the file each width shows. --}}
+    @php $logoFrom = \App\Design\D2\Logo::oneLineFrom($locale, \App\Support\Blog::visible()); @endphp
+    @if ($logoFrom !== null)
+        <link rel="preload" as="image" type="image/webp" imagesrcset="{{ \App\Design\D2\Logo::srcset('a', \App\Design\D2\Logo::HEADER_A, 'webp') }}" media="(min-width: {{ $logoFrom }}px)" fetchpriority="high">
+    @endif
+    <link rel="preload" as="image" type="image/webp" imagesrcset="{{ \App\Design\D2\Logo::srcset('b', \App\Design\D2\Logo::HEADER_B, 'webp') }}" media="(min-width: 768px){{ $logoFrom !== null ? ' and (max-width: '.($logoFrom - 0.02).'px)' : '' }}" fetchpriority="high">
+    <link rel="preload" as="image" type="image/webp" imagesrcset="{{ \App\Design\D2\Logo::srcset('b', \App\Design\D2\Logo::PHONE_B, 'webp') }}" media="(max-width: 767.98px)" fetchpriority="high">
     {{-- mobile-shell (Phase E): Design 2's static manifest per language (scripts/d2/pwa-icons.mjs); Design 1's /{locale}/manifest.webmanifest route is untouched. --}}
     <link rel="manifest" href="/d2/manifest-{{ $locale }}.webmanifest">
     {{-- Fonts (brief §3.2; docs/d2.1/phase-1/tokens.md §5): at most two preloads, the page language's 400 and 600 files

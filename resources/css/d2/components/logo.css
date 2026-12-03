@@ -1,0 +1,48 @@
+/*
+ * The logo (web v2, client 2026-12-03): <x-d2.logo> (resources/views/components/d2/logo.blade.php, App\Design\D2\Logo).
+ * The file's own width and height come from the <source> or <img> chosen (no layout shift); the header sets its height
+ * with --brand-h (header.css). The artwork is never squeezed, cropped or stretched: no max-inline-size on it. Gold on
+ * the black header, footer and error bar; the menu sheet is white, where the same gold file stays (the client's art).
+ */
+@layer components {
+  .d2-logo {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    border-radius: var(--radius-control);
+  }
+
+  .d2-logo__picture {
+    display: block;
+  }
+
+  .d2-logo img {
+    display: block;
+    inline-size: auto;
+    max-inline-size: none;
+  }
+
+  /* Footer: the one-line logo at most 48 px tall, as wide as its column allows (the column is 348 to 546 px wide:
+     footer.css), never wider; from 360 px windows its letters stay at least 13 px tall. Below 360 px: two lines. */
+  .d2-footer__intro {
+    container: footer-intro / inline-size;
+  }
+
+  @media (width >= 360px) {
+    .d2-logo--footer img {
+      block-size: min(48px, 100cqi * 48 / 440);
+    }
+  }
+
+  /* The menu sheet opens with the two-line logo (44 px), its letters' height of space under it. */
+  .menu-sheet__logo {
+    margin-block-end: var(--s-6);
+  }
+
+  /* Print: the logo prints at its own size from the 3x file, in its gold (never dropped by "background graphics"). */
+  @media print {
+    .d2-logo img {
+      print-color-adjust: exact;
+    }
+  }
+}

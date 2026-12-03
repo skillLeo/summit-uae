@@ -39,7 +39,8 @@
     --nav-pad: var(--s-3);           /* half the space between two labels: 12 */
     --nav-link-h: var(--target);     /* a label's target: 44, 48 on touch screens */
     --lang-h: var(--target);         /* the language trigger's height: 44 (48 on touch) */
-    --lockup-scale: 1;               /* 48 / 56 in the compact bar from 1024 px */
+    --lockup-scale: 1;               /* the compact bar from 1024 px: --lockup-compact */
+    --lockup-compact: 0.7857;        /* two lines: 44 / 56; one line: 36 / 40 (set with its media query, <x-d2.logo>) */
     --tools-w: 0px;                  /* header.js: the tools' width (the inline row ends before them) */
     --focus-color: var(--focus-on-dark);
 
@@ -51,7 +52,7 @@
 
   /* ------------------------------------------------------------------ masthead */
   .d2-header__mast {
-    --brand-h: var(--lockup-h);      /* the lockup's height: 40 on phones, 48 on tablets, 56 from 1024 px */
+    --brand-h: 40px;                 /* the logo's height (web v2): two lines 40 on phones, 56 from 768 px; one line 40 */
     --row-below: 0px;                /* the navigation row under the masthead while it shows (the language drop) */
 
     /* The language list (langmenu.css) hangs 8 px under the header's bottom line (the row's, while the row shows),
@@ -131,7 +132,7 @@
 
   @media (width >= 1024px) {
     .d2-header.is-scrolled {
-      --lockup-scale: 0.8571; /* 48 / 56 (the owner, 2026-11-25) */
+      --lockup-scale: var(--lockup-compact);
     }
   }
 
@@ -277,8 +278,9 @@
      language menu (flag, name, chevron; item 18) keeps its place in the bar from 375 px in every language (Arabic
      from 360 px); narrower, header.js moves it to the menu sheet (.is-mast-tight). */
   @container d2-header (width < 48rem) {
+    /* 16 px: more than the logo's letters are tall (12 px at 40 px), its clear space. */
     .d2-header__bar {
-      gap: var(--s-2);
+      gap: var(--s-4);
     }
 
     .d2-header__tools {
@@ -288,9 +290,9 @@
 
   /* ------------------------------------------------------------------ 48rem+ (768): tablets */
   @container d2-header (width >= 48rem) {
-    /* The 72 px masthead takes a 48 px lockup, so the wordmark's capitals stay legible. */
+    /* The 72 px masthead takes the 56 px two-line logo (letters 17 px tall). */
     .d2-header__mast {
-      --brand-h: var(--s-12);
+      --brand-h: 56px;
     }
   }
 
@@ -310,7 +312,7 @@
     }
 
     .d2-header__mast {
-      --brand-h: var(--lockup-h);
+      --brand-h: 56px;
       --row-below: var(--navrow-h);
     }
   }

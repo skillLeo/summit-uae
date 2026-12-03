@@ -61,6 +61,7 @@
 @endphp
 
 <x-d2.ui.sheet id="menu" class="sheet--menu" :title="d2p('mobile.sheet.menu')" :title-proposed="true" :close-label="ui('a11y.close_menu')">
+    <x-d2.logo context="sheet" class="menu-sheet__logo" />
     <nav class="menu-sheet__group" aria-labelledby="sheet-menu-title">
         <ul class="menu-sheet__nav" role="list">
             @foreach ($nav as $item)

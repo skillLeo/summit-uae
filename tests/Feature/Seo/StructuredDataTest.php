@@ -84,7 +84,7 @@ final class StructuredDataTest extends TestCase
                 $this->assertSame('info@summitlegaluae.com', $org['email']);
                 $this->assertSame('AE', $org['areaServed']['identifier']);
                 $this->assertSame(['en', 'ar', 'ru'], $org['knowsLanguage']);
-                $this->assertSame(self::HOST.'/icons/icon-512.png', $org['logo']['url']);
+                $this->assertSame(self::HOST.'/images/brand/v2/logo-square-600.v2.png', $org['logo']['url']);
                 $this->assertSame(self::HOST.'/'.$locale.'/', $org['url']);
                 $this->assertSame(self::HOST.'/#website', $this->node($data, 'WebSite')['@id']);
                 $webpage = collect($data['@graph'])->firstWhere('@id', self::HOST.$path.'#webpage');

@@ -35,16 +35,21 @@ final class AdminBrand
         return (string) config('app.name');
     }
 
-    /** Sidebar / sign-in lockup: the gold-on-black tile and the brand name, with "Admin" under it. */
+    /**
+     * Sidebar / sign-in logo (web v2, client 2026-12-03): the two-line logo, 40 px (WebP with a PNG fallback, 1x to 3x),
+     * on a black panel like the site's header (gold reads poorly on the admin's white), with "Admin" beside it.
+     */
     public static function logo(): HtmlString
     {
+        $srcset = fn (string $format) => e(\App\Design\D2\Logo::srcset('b', 40, $format));
+        [$w, $h] = \App\Design\D2\Logo::size('b', 40);
+
         return new HtmlString(
             '<span class="slc-brand">'
-            .'<img class="slc-brand__tile" src="'.e(self::TILE).'" alt="" width="40" height="40" decoding="async">'
-            .'<span class="slc-brand__text">'
-            .'<span class="slc-brand__name">'.e(self::name()).'</span>'
+            .'<span class="slc-brand__logo"><picture dir="ltr"><source type="image/webp" srcset="'.$srcset('webp').'">'
+            .'<img src="'.e(\App\Design\D2\Logo::url('b', 40)).'" srcset="'.$srcset('png').'" width="'.$w.'" height="'.$h.'" alt="'.e(self::name()).'" lang="en" decoding="async"></picture></span>'
             .'<span class="slc-brand__panel">'.e(__('admin.brand.panel')).'</span>'
-            .'</span></span>'
+            .'</span>'
         );
     }
 

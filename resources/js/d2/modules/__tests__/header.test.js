@@ -84,8 +84,8 @@ describe('header: the seven labels ride in the bar where they fit', () => {
         expect(rowState(null, true)).toEqual({ inline: false, tucked: false, lifted: false });
     });
 
-    it('scales the lockup from 56 to 48 px in the compact bar (the owner, 2026-11-25)', () => {
-        expect(COMPACT_SCALE * 56).toBeCloseTo(48, 6);
+    it('scales the two-line logo from 56 to 44 px in the compact bar (web logo v2, 2026-12-03)', () => {
+        expect(COMPACT_SCALE * 56).toBeCloseTo(44, 6);
     });
 });
 

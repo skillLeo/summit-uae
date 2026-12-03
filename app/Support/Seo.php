@@ -19,7 +19,8 @@ use Throwable;
  * size, type and alt text (SiteUrl::share(): the production host in production, the site's own APP_URL elsewhere, so
  * the test site's previews work too). The image is the page's own social image (its record's og_image) or the SEO
  * screen's default one when either is a JPEG or PNG at least 600 px wide (WhatsApp and LinkedIn show neither WebP nor
- * AVIF reliably), else public/images/og-default.png (1200 × 630, the gold lockup on black).
+ * AVIF reliably), else public/images/og/summit-share.v2.png (1200 × 630, the one-line logo on black: web logo v2;
+ * scripts/brand/logo-v2-social.mjs; a new name, so share caches fetch it).
  */
 final class Seo
 {
@@ -84,7 +85,7 @@ final class Seo
     }
 
     /**
-     * The social image: the page's own, else the SEO screen's default, else public/images/og-default.png.
+     * The social image: the page's own, else the SEO screen's default, else public/images/og/summit-share.v2.png.
      *
      * @return array{url: string, width: int, height: int, type: string, alt: string}
      */
@@ -116,7 +117,7 @@ final class Seo
         }
 
         return [
-            'url' => SiteUrl::share('images/og-default.png'),
+            'url' => SiteUrl::share('images/og/summit-share.v2.png'),
             'width' => 1200,
             'height' => 630,
             'type' => 'image/png',

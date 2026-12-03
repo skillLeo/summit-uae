@@ -65,7 +65,7 @@ class Brand extends SettingsPage
         'mark' => 'resources/brand/emblem.svg',
         'footer_lockup' => 'resources/brand/lockup.svg',
         'favicon' => 'public/favicon.ico',
-        'social_image' => 'public/images/og-default.png',
+        'social_image' => 'public/images/og/summit-share.v2.png',
     ];
 
     public static function getNavigationLabel(): string

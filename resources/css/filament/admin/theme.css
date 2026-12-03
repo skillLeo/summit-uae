@@ -348,12 +348,20 @@ html.fi:not(:lang(ar)) [lang="ar"] {
         min-inline-size: 0;
     }
 
-    .slc-brand__tile {
+    /* The two-line logo on a black panel (web v2): its own size, never squeezed. */
+    .slc-brand__logo {
+        display: inline-flex;
         flex: none;
-        inline-size: 2.5rem;
-        block-size: 2.5rem;
+        padding: var(--s-2) var(--s-3);
         border-radius: var(--r-sm);
-        box-shadow: 0 0 0 1px var(--night-line);
+        background: var(--dark);
+    }
+
+    .slc-brand__logo img {
+        display: block;
+        inline-size: auto;
+        max-inline-size: none;
+        block-size: 2.5rem;
     }
 
     .slc-brand__text {

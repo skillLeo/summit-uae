@@ -50,8 +50,8 @@ final class OpenGraphTest extends TestCase
                 $this->assertSame(['https://www.summitlegaluae.com'.$path], $og['og:url'], $path);
                 $this->assertSame(['website'], $og['og:type']);
                 $this->assertSame([ui('brand.name', $locale)], $og['og:site_name']);
-                $this->assertSame(['https://www.summitlegaluae.com/images/og-default.png'], $og['og:image']);
-                $this->assertSame(['https://www.summitlegaluae.com/images/og-default.png'], $og['og:image:secure_url']);
+                $this->assertSame(['https://www.summitlegaluae.com/images/og/summit-share.v2.png'], $og['og:image']);
+                $this->assertSame(['https://www.summitlegaluae.com/images/og/summit-share.v2.png'], $og['og:image:secure_url']);
                 $this->assertSame(['image/png'], $og['og:image:type']);
                 $this->assertSame(['1200'], $og['og:image:width']);
                 $this->assertSame(['630'], $og['og:image:height']);
@@ -68,9 +68,9 @@ final class OpenGraphTest extends TestCase
 
     public function test_the_default_image_is_a_real_1200_by_630_png(): void
     {
-        $size = getimagesize(public_path('images/og-default.png'));
+        $size = getimagesize(public_path('images/og/summit-share.v2.png'));
         $this->assertSame([1200, 630, 'image/png'], [$size[0], $size[1], $size['mime']]);
-        $this->assertLessThan(300 * 1024, filesize(public_path('images/og-default.png')), 'WhatsApp previews images under 300 KB');
+        $this->assertLessThan(300 * 1024, filesize(public_path('images/og/summit-share.v2.png')), 'WhatsApp previews images under 300 KB');
     }
 
     public function test_the_test_site_shares_its_own_addresses_never_the_request_host(): void
@@ -80,7 +80,7 @@ final class OpenGraphTest extends TestCase
         $html = (string) $this->withServerVariables(['HTTP_HOST' => 'evil.example'])->get('/ru/faq/?utm_source=x')->getContent();
         $og = $this->og($html);
         $this->assertSame(['https://moccasin-turtle-185698.hostingersite.com/ru/faq/'], $og['og:url']);
-        $this->assertSame(['https://moccasin-turtle-185698.hostingersite.com/images/og-default.png'], $og['og:image']);
+        $this->assertSame(['https://moccasin-turtle-185698.hostingersite.com/images/og/summit-share.v2.png'], $og['og:image']);
         // The canonical link still names the production page.
         $this->assertStringContainsString('<link rel="canonical" href="https://www.summitlegaluae.com/ru/faq/">', $html);
     }

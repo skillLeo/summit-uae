@@ -73,14 +73,8 @@
     <div class="d2-header__mast">
         <div class="container d2-header__bar">
             <div class="d2-header__start">
-                <a class="d2-brand" href="{{ SiteUrl::home() }}" @if ($current === 'home') aria-current="page" @endif>
-                    <picture class="d2-brand__lockup">
-                        <source type="image/webp" srcset="{{ $lockupSrc('webp') }}">
-                        <img src="{{ asset('images/d2/brand/lockup@1x.png') }}" srcset="{{ $lockupSrc('png') }}"
-                            width="{{ $lockupSize['width'] }}" height="{{ $lockupSize['height'] }}"
-                            alt="{{ ui('brand.logo_alt') }}" decoding="async">
-                    </picture>
-                </a>
+                {{-- The web logo v2 (<x-d2.logo>): two lines, or one line where it fits beside the full menu. --}}
+                <x-d2.logo context="header" class="d2-brand" picture-class="d2-brand__lockup" :priority="true" :aria-current="$current === 'home' ? 'page' : null" />
             </div>
 
             <div class="d2-header__tools">
@@ -115,6 +109,12 @@
         </nav>
     </div>
 </header>
+@php $inlineFrom = $static ? null : \App\Design\D2\Logo::inlineFrom(app()->getLocale(), \App\Support\Blog::visible()); @endphp
+@if ($inlineFrom !== null)
+    {{-- Before the first paint: where the full menu fits beside the logo (measured: App\Design\D2\Logo::inlineFrom), it
+         starts in the bar, as header.js will put it, so the page never moves when that script runs (CLS 0). --}}
+    <script nonce="{{ Vite::cspNonce() }}">(function (h) { if (h && window.matchMedia('(min-width: {{ $inlineFrom }}px)').matches) h.classList.add('is-inline'); })(document.currentScript.previousElementSibling);</script>
+@endif
 @unless ($static)
     {{-- D48: the 6 % ink scrim under the open mega menu (header.css shows it with :has(); a click on it closes the
          menu, as any click outside). Outside the header, which contains its fixed descendants. --}}
