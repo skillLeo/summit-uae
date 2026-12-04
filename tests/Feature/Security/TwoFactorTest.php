@@ -156,10 +156,13 @@ final class TwoFactorTest extends TestCase
         $email = __('filament-panels::auth/multi-factor/email/provider.management_schema.actions.label');
         $user = $this->staff(Screens::SUPER_ADMIN, false);
         $this->actingAs($user)->get($setUp)->assertOk()->assertSee($app, false)->assertDontSee($email, false);
+        // no empty row is left where the e-mail method would be
+        $this->assertCount(1, Livewire::test(SetUpTwoFactor::class)->instance()->getMultiFactorAuthenticationContentComponent()->getDefaultChildComponents());
 
         config(['mail.default' => 'smtp']);
         $this->assertTrue(MailHealth::sends());
         $this->actingAs($user)->get($setUp)->assertOk()->assertSee($email, false);
+        $this->assertCount(2, Livewire::test(SetUpTwoFactor::class)->instance()->getMultiFactorAuthenticationContentComponent()->getDefaultChildComponents());
     }
 
     public function test_whoever_already_uses_email_codes_is_still_asked_for_one_when_email_is_down(): void

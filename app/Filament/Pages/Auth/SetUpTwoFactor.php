@@ -3,9 +3,12 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Filament\Http\Middleware\EnsureTwoFactor;
+use App\Filament\Pages\Auth\Concerns\ListsTwoFactorMethods;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\Pages\SetUpRequiredMultiFactorAuthentication;
 use Filament\Facades\Filament;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 
 /**
  * Filament's "set up two-factor" page with a "Set up later" button (owner's decision, 2026-11-12): it lets a super
@@ -15,6 +18,13 @@ use Filament\Facades\Filament;
  */
 class SetUpTwoFactor extends SetUpRequiredMultiFactorAuthentication
 {
+    use ListsTwoFactorMethods;
+
+    public function getMultiFactorAuthenticationContentComponent(): Component
+    {
+        return Section::make()->compact()->divided()->secondary()->schema($this->twoFactorMethodGroups());
+    }
+
     public function getFooterActions(): array
     {
         return [

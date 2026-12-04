@@ -2,10 +2,14 @@
 
 namespace App\Filament\Pages\Auth;
 
+use App\Filament\Pages\Auth\Concerns\ListsTwoFactorMethods;
 use App\Filament\Support\AdminLocale;
 use App\Models\User;
 use Filament\Auth\Pages\EditProfile as BaseEditProfile;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use SensitiveParameter;
@@ -16,6 +20,20 @@ use SensitiveParameter;
  */
 class EditProfile extends BaseEditProfile
 {
+    use ListsTwoFactorMethods;
+
+    public function getMultiFactorAuthenticationContentComponent(): ?Component
+    {
+        if (! Filament::hasMultiFactorAuthentication()) {
+            return null;
+        }
+
+        return Section::make()
+            ->label(__('filament-panels::auth/pages/edit-profile.multi_factor_authentication.label'))
+            ->compact()->divided()->secondary()
+            ->schema($this->twoFactorMethodGroups());
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema->components([
