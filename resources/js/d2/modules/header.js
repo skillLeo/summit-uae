@@ -1,24 +1,19 @@
 /**
  * Header behaviour (<x-d2.shell.header>, components/header.css; brief §3.7, §3.8, D13; the client's final changes,
- * item 1: logo, navigation and language only, on black).
+ * item 1: logo, navigation and language only, on black; the owner, 2026-12-04: one row, the logo stays one line, the
+ * menu adapts).
  *
- * 1. Compact state. The header is sticky at --header-h minus --header-h-top (-16 px on desktop), so scrolling
+ * 1. Compact state. The header is sticky at --header-h minus --header-h-top (-16 px from 768 px), so scrolling
  *    itself shrinks the visible masthead to the compact bar. Once it has (scrollY >= the header's own lift, at
- *    least 8 px), [data-d2-header] gets .is-scrolled (from 1024 px the lockup eases from 56 to 48 px). A small
- *    hysteresis keeps the state from flickering at the edge. 'd2:header-compact' ({ detail: { compact, layout } })
- *    is dispatched on window when the state changes (the mega menu closes unless focus is inside). .is-live is
- *    added after the first frame, so a page opened scrolled does not animate into place.
- * 2. Fit, measured with the real fonts and text size on every width change and once the fonts are in:
- *    - the row: header.css shows the seven labels from 1024 px (Russian from 69rem); .is-nav-collapsed where they
- *      would still overflow their own row (the menu button then opens the menu sheet). The labels never wrap,
- *      shrink or move into "More".
- *    - the bar: the lockup (56 px, or 48 px once compact), the labels and the tools against the bar's width:
- *      .is-inline where they fit (the row rides in the bar, at its end), else the row's own line at the top of
- *      the page and .is-tucked once scrolled (the menu button at the end of the bar). .is-lifted marks a row that
- *      left the flow only because of scrolling (its height stays as margin); .is-docking marks its one entrance
- *      into the bar (the labels fade in), removed when that animation ends.
- *    - the masthead: the lockup beside the tools; where they would not fit (a very narrow window, a larger text
- *      size) .is-mast-tight moves the language menu to the menu sheet. The lockup always shows in full.
+ *    least 8 px), [data-d2-header] gets .is-scrolled. A small hysteresis keeps the state from flickering at the edge.
+ *    'd2:header-compact' ({ detail: { compact } }) is dispatched on window when the state changes (the mega menu
+ *    closes unless focus is inside). .is-live is added after the first frame.
+ * 2. Priority+ (from 768 px): the links that do not fit beside the logo and the language menu move into "More", the
+ *    least important first (data-nav-priority on the list: config summit.nav_priority); fewer than two left, the
+ *    whole menu becomes the menu button (.is-nav-collapsed). Before the first paint the server's container queries
+ *    (App\Design\D2\HeaderFit, measured labels) show the right state; once the fonts are in, this measures the real
+ *    widths (another text size, a label changed in the CMS) on every width change and takes over (.is-fitted). The
+ *    links never wrap, shrink or take a second row.
  * 3. Search: a click on any [data-d2-search] trigger (the header has none; other pages may), "/" (when not typing
  *    in a field) and Ctrl/Cmd+K dispatch a cancelable window CustomEvent 'd2:palette-open' ({ detail: { source } }).
  *    Ctrl/Cmd+K inside a field dispatches too, but never falls back to navigating (typed text stays). PROTOCOL for
@@ -35,11 +30,8 @@ export const MIN_SCROLL = 8;
 /** Back to the top state only this far above the threshold (no flicker at the edge). */
 export const HYSTERESIS = 8;
 
-/** The logo in the compact bar from 1024 px when CSS gives none: the two-line logo's 44 of 56 px (header.css --lockup-compact). */
-export const COMPACT_SCALE = 44 / 56;
-
-/** The least space between the lockup and the first label when the row rides in the bar. */
-export const BRAND_GAP = 32;
+/** Fewer links than this fit: the menu button instead (App\Design\D2\HeaderFit::MIN_LINKS). */
+export const MIN_LINKS = 2;
 
 /** Scroll distance at which the header is compact: the masthead's lift (its negative sticky top), at least 8 px. */
 export function compactThreshold(stickyTop) {
@@ -53,27 +45,30 @@ export function nextCompact(compact, scrollY, threshold) {
     return scrollY >= threshold;
 }
 
-/** Does a row need more room than it has (1 px of rounding slack)? */
-export function overflows(needed, available) {
-    return needed > available + 1;
-}
-
 /**
- * Where the seven labels fit in the bar beside the lockup and the tools: { top, compact } (booleans: at the top of
- * the page with the 56 px lockup, once compact with the 48 px one), or null where the row is not shown at all
- * (below 1024 px, Russian below 69rem, a collapsed row: the menu button is already there).
+ * Which links show in a width (App\Design\D2\HeaderFit::fit, the same rule): all where all fit (1 px of rounding
+ * slack); else the most important ones while they fit beside "More"; fewer than MIN_LINKS: none, collapsed.
+ * items: [{ key, width }] in importance order. Returns { shown: [keys], over: [keys], collapsed }.
  */
-export function rowFit({ rowShown, collapsed, lockup, labels, gap, tools, bar, scale = COMPACT_SCALE }) {
-    if (!rowShown || collapsed) return null;
-    const needs = (brand) => brand + BRAND_GAP + labels + gap + tools;
-    return { top: !overflows(needs(lockup), bar), compact: !overflows(needs(lockup * scale), bar) };
+export function priorityFit(items, more, available) {
+    const keys = items.map((item) => item.key);
+    const total = items.reduce((sum, item) => sum + item.width, 0);
+    if (total <= available + 1) return { shown: keys, over: [], collapsed: false };
+    let used = more;
+    const shown = [];
+    for (const item of items) {
+        if (used + item.width > available + 1) break;
+        used += item.width;
+        shown.push(item.key);
+    }
+    if (shown.length < MIN_LINKS) return { shown: [], over: keys, collapsed: true };
+    return { shown, over: keys.filter((key) => !shown.includes(key)), collapsed: false };
 }
 
-/** The row's state for a fit and a compact state: { inline, tucked, lifted } (header.css). */
-export function rowState(fit, compact) {
-    if (!fit) return { inline: false, tucked: false, lifted: false };
-    const inline = fit.top || (compact && fit.compact);
-    return { inline, tucked: compact && !inline, lifted: compact && !fit.top };
+/** The keys in importance order: the listed ones first, then the others in their own order. */
+export function byPriority(keys, priority) {
+    const first = priority.filter((key) => keys.includes(key));
+    return [...first, ...keys.filter((key) => !first.includes(key))];
 }
 
 /** The palette shortcut a keydown is: 'shortcut-k' (Ctrl/Cmd+K, by physical key too), 'shortcut-slash' or null. */
@@ -85,7 +80,6 @@ export function shortcut(e, typing) {
     return null;
 }
 
-const rowShown = (row) => !!row && getComputedStyle(row).display !== 'none';
 const px = (value) => parseFloat(value) || 0;
 
 /** The content width of an element (its box minus its inline padding). */
@@ -95,78 +89,59 @@ function contentWidth(el) {
 }
 
 /**
- * Measures the row, the bar and the masthead (section 2 above); sets .is-nav-collapsed, .is-mast-tight and
- * --tools-w and returns the row's fit. Everything it reads is laid out as CSS lays it out at this width with the
- * row in its own line (the state classes are cleared first and set again within the same frame, with transitions
- * held: .is-measuring).
+ * Measures the bar (section 2 above) and applies the fit: .is-over on the links in "More" and on their entries in
+ * its list, .has-more, .is-nav-collapsed. Everything is read with every link shown (.is-measuring) and set again in
+ * the same frame, so nothing paints in between. Phones (the links hidden by header.css): nothing to fit.
  */
-function measure(header) {
+function fit(header) {
     const bar = header.querySelector('.d2-header__bar');
-    const lockup = header.querySelector('.d2-brand__lockup img');
-    const tools = header.querySelector('.d2-header__tools');
-    const row = header.querySelector('.d2-header__navrow');
-    const list = row?.querySelector('.d2-nav__list');
-    const nav = list?.parentElement;
-    if (!bar || !tools) return null;
+    const start = header.querySelector('.d2-header__start');
+    const lang = header.querySelector('.d2-header__lang');
+    const nav = header.querySelector('.d2-nav');
+    const list = nav?.querySelector('.d2-nav__list');
+    const more = list?.querySelector('.d2-nav__more');
+    if (!bar || !start || !nav || !list || !more) return;
 
-    header.classList.remove('is-nav-collapsed', 'is-mast-tight', 'is-inline', 'is-tucked', 'is-lifted');
-    const barWidth = contentWidth(bar);
+    header.classList.add('is-measuring');
+    header.classList.remove('has-more', 'is-nav-collapsed');
+    header.querySelectorAll('.is-over').forEach((el) => el.classList.remove('is-over'));
+
+    if (getComputedStyle(nav).display === 'none') {
+        header.classList.add('is-fitted');
+        header.classList.remove('is-measuring');
+        return;
+    }
     const gap = px(getComputedStyle(bar).columnGap);
-    // Layout widths (offsetWidth): the compact lockup's scale is a transform and must not count here.
-    const lockupWidth = lockup ? lockup.offsetWidth : 0;
-    const toolsWidth = tools.getBoundingClientRect().width;
-    header.style.setProperty('--tools-w', `${Math.ceil(toolsWidth)}px`);
+    const links = Array.from(list.children).filter((li) => li !== more && li.dataset.navKey);
+    const widths = Object.fromEntries(links.map((li) => [li.dataset.navKey, li.getBoundingClientRect().width]));
+    const priority = (list.dataset.navPriority || '').split(' ').filter(Boolean);
+    const items = byPriority(Object.keys(widths), priority).map((key) => ({ key, width: widths[key] }));
+    const available = contentWidth(bar) - start.getBoundingClientRect().width - 2 * gap - (lang?.getBoundingClientRect().width ?? 0);
+    const result = priorityFit(items, more.getBoundingClientRect().width, available);
 
-    // The masthead: the lockup beside the tools (the language menu leaves for the menu sheet where they do not fit).
-    header.classList.toggle('is-mast-tight', overflows(lockupWidth + gap + toolsWidth, barWidth));
-
-    if (!list || !nav || !rowShown(row)) return null;
-    const items = Array.from(list.children).filter((li) => li.getClientRects().length > 0);
-    const labels = items.reduce((sum, li) => sum + li.getBoundingClientRect().width, 0);
-    // In its own row the first label's padding hangs outside the container (the text starts on its edge).
-    const pad = px(getComputedStyle(list.querySelector('.d2-nav__link') ?? list).paddingInlineStart);
-    const collapsed = overflows(labels - pad, contentWidth(nav));
-    header.classList.toggle('is-nav-collapsed', collapsed);
-
-    const scale = parseFloat(getComputedStyle(header).getPropertyValue('--lockup-compact')) || COMPACT_SCALE;
-    return rowFit({ rowShown: true, collapsed, lockup: lockupWidth, labels, gap, tools: toolsWidth, bar: barWidth, scale });
+    for (const key of result.over) {
+        list.querySelector(`:scope > [data-nav-key="${key}"]`)?.classList.add('is-over');
+        more.querySelector(`[data-more-key="${key}"]`)?.classList.add('is-over');
+    }
+    header.classList.toggle('has-more', !result.collapsed && result.over.length > 0);
+    header.classList.toggle('is-nav-collapsed', result.collapsed);
+    header.classList.add('is-fitted');
+    header.classList.remove('is-measuring');
 }
 
-/** The header's state machine: scroll position x fit. Returns refresh(), which measures again and re-applies. */
+/** The header's state machine: the compact state on scroll. Returns refresh(), which measures again and re-applies. */
 function controller(header) {
     let threshold = MIN_SCROLL;
     let compact = false;
-    let fit = null; // the row's fit from the last measure: { top, compact } | null
     let ticking = false;
-    let undock = 0;
+    // The labels are measured with the real fonts only: until they are in, the server's answer stands.
+    const fontsIn = () => !document.fonts || document.fonts.status === 'loaded';
 
-    const set = (name, on) => header.classList.toggle(name, on);
-
-    const endDocking = () => {
-        window.clearTimeout(undock);
-        header.classList.remove('is-docking');
-    };
-
-    const apply = (next, force = false) => {
-        const state = rowState(fit, next);
-        const wasDocked = header.classList.contains('is-inline') && header.classList.contains('is-lifted');
-        set('is-inline', state.inline);
-        set('is-tucked', state.tucked);
-        set('is-lifted', state.lifted);
-        const docked = state.inline && state.lifted;
-        if (docked && !wasDocked && !force && header.classList.contains('is-live')) {
-            // The labels fade into the bar once (header.css); the class goes when that animation ends.
-            header.classList.add('is-docking');
-            window.clearTimeout(undock);
-            undock = window.setTimeout(endDocking, 1000);
-        } else if (!docked) {
-            endDocking();
-        }
+    const apply = (next) => {
         if (next === compact) return;
         compact = next;
-        set('is-scrolled', next);
-        const layout = state.inline ? 'inline' : state.tucked ? 'tucked' : null;
-        window.dispatchEvent(new CustomEvent('d2:header-compact', { detail: { compact: next, layout } }));
+        header.classList.toggle('is-scrolled', next);
+        window.dispatchEvent(new CustomEvent('d2:header-compact', { detail: { compact: next } }));
     };
 
     const update = () => {
@@ -175,21 +150,12 @@ function controller(header) {
     };
 
     const refresh = () => {
-        // Transitions are held while the state classes are cleared for measuring and set again (no jump on resize).
-        header.classList.add('is-measuring');
         threshold = compactThreshold(px(getComputedStyle(header).top));
-        fit = measure(header);
-        apply(nextCompact(compact, window.scrollY, threshold), true);
-        void header.offsetWidth;
-        header.classList.remove('is-measuring');
+        if (fontsIn()) fit(header);
+        apply(nextCompact(compact, window.scrollY, threshold));
     };
 
-    header.addEventListener('animationend', (e) => {
-        if (e.animationName === 'd2-nav-dock') endDocking();
-    });
-
     refresh();
-    // Transitions only once the first state is painted.
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => header.classList.add('is-live')));
 
     window.addEventListener(
@@ -214,7 +180,6 @@ function watch(header, refresh) {
         frame = window.requestAnimationFrame(refresh);
     };
     if ('ResizeObserver' in window) {
-        // Width changes only: moving the row into the bar or tucking it changes the header's height, not the fit.
         new ResizeObserver((entries) => {
             const next = Math.round(entries[0]?.contentRect.width ?? 0);
             if (next === width) return;
@@ -247,25 +212,17 @@ function paletteReady() {
     });
 }
 
-/**
- * The styleguide's static specimens (.d2-header--demo: no controller) need the tools' width as well, or the inline
- * row's spacer is 0 and the last label runs under the language menu. Layout width (offsetWidth): the docked frame
- * is zoomed.
- */
-function specimens() {
-    document.querySelectorAll('.d2-header--demo').forEach((demo) => {
-        const tools = demo.querySelector('.d2-header__tools');
-        if (tools) demo.style.setProperty('--tools-w', `${tools.offsetWidth}px`);
-    });
-}
-
 export default function header() {
     const bar = document.querySelector('[data-d2-header]');
     if (bar) watch(bar, controller(bar));
-    if (document.querySelector('.d2-header--demo')) {
-        specimens();
-        document.fonts?.ready.then(specimens);
-    }
+    // The styleguide's specimens (static, data-d2-fit): their links fit their frame as on the live header.
+    document.querySelectorAll('.d2-header--demo[data-d2-fit]').forEach((demo) => {
+        const run = () => {
+            if (!document.fonts || document.fonts.status === 'loaded') fit(demo);
+        };
+        if ('ResizeObserver' in window) new ResizeObserver(run).observe(demo);
+        document.fonts?.ready.then(run);
+    });
 
     document.addEventListener('click', (e) => {
         const trigger = e.target.closest?.('[data-d2-search]');

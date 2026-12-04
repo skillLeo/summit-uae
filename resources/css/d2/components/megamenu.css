@@ -2,8 +2,8 @@
  * Design 2.1 Practice Areas mega menu (<x-d2.shell.megamenu>; brief D48, §3.4–3.6; behaviour in
  * resources/js/d2/components/megamenu.js).
  * An overlay (data-overlay): white, a 1 px --line edge, --radius-overlay (16), the one --shadow-overlay; it hangs
- * 8 px under the header's bottom line (under the navigation row, or under the compact bar when the row is docked
- * there) and spans the container's content box (the .d2-nav container is its containing block), over the 6 % ink
+ * 8 px under the header's bottom line and spans the bar's content box (the sticky bar is its containing block; at most
+ * the page's 1200 px, centred), over the 6 % ink
  * scrim (header.css), so nothing of the page shows beside or through it.
  * Text only: no icons, no tiles, no arrows, no capitals or tracking. Three equal tracks of a 12-column body
  * (4 / 4 / 4 in every language): the eleven services; then the preview: the title across the other two tracks,
@@ -24,8 +24,9 @@
 
     position: absolute;
 
-    /* 8 px under the band the row sits in: the row itself at the top of the page, the bar when the row rides in it. */
-    inset-block-start: calc(100% + var(--s-2) + (var(--nav-line-h) - var(--navrow-h)) / 2);
+    /* 8 px under the header's bottom line. Its containing block is the bar (sticky, centred in the masthead at the
+       top of the page): add half the masthead's spare height there (--nav-line-h: header.css). */
+    inset-block-start: calc(100% + var(--s-2) + (var(--nav-line-h) - var(--bar-h)) / 2);
     inset-inline: var(--pad-x);
     z-index: 1;
 

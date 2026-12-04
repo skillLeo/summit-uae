@@ -259,8 +259,8 @@
   --head-space: var(--s-12);    /* intro to the section's content */
   --pad-card: 24px;             /* card padding: 24, 32 from 768 px */
   --measure: 64ch;              /* longest line of running text */
-  --header-h: 56px;             /* the compact header (after scroll): sticky offsets and scroll padding use it; 64 from 768 px, 72 from 1024 px */
-  --header-h-top: 56px;         /* the header at the top of the page: 72 from 768 px, 88 from 1024 px (§3.8) */
+  --header-h: 56px;             /* the compact header (after scroll): sticky offsets and scroll padding use it; 64 from 768 px */
+  --header-h-top: 64px;         /* the header at the top of the page: 80 from 768 px (owner, 2026-12-04: one row) */
   --lockup-h: 40px;             /* header lockup height at the top: 56 from 1024 px (§3.8) */
   --tabbar-h: 64px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -454,7 +454,7 @@
     --section-y: 96px;
     --pad-card: 32px;
     --header-h: 64px;
-    --header-h-top: 72px;
+    --header-h-top: 80px;
     --fs-display: 3.5rem;       /* 56 */
     --fs-hero: clamp(2.25rem, 9cqi, var(--fs-display)); /* 36–56: 9 % of the hero's text column */
     --fs-h2: 2.25rem;           /* 36 */
@@ -470,8 +470,6 @@
     --pad-x: 32px;
     --cols: 12;
     --section-y: 128px;
-    --header-h: 72px;
-    --header-h-top: 88px;
     --lockup-h: 56px;
   }
 }

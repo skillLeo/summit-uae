@@ -55,7 +55,7 @@ final class ContentImportTest extends TestCase
             'pages' => 11, 'services' => 12, 'guides' => 9, 'guide_categories' => 3, 'case_studies' => 6, 'faq_categories' => 12,
             'faqs' => 74, 'team_members' => 3, 'specialist_sites' => 6, 'situations' => 44, 'document_samples' => 5,
             'ui_strings' => count((new Sources)->build()['ui_strings']), 'navigation_menus' => 9, 'navigation_items' => 49,
-            'calculator_rule_sets' => 2, 'settings' => 44, // 20 + Phase 5 (requests, notifications) + Phase 7 (languages, brand, backups) + integrations (GA4), less the retired design settings
+            'calculator_rule_sets' => 2, 'settings' => 45, // 20 + Phase 5 (requests, notifications) + Phase 7 (languages, brand, backups) + integrations (GA4, its switch), less the retired design settings
         ], $counts);
         $this->assertSame(145, DB::table('ui_strings')->where('group', 'ui')->count(), 'the approved DOCX interface strings (144) and the client layer\'s resources.external_note');
     }

@@ -83,6 +83,10 @@ return [
         'nav_after' => env('SUMMIT_BLOG_NAV_AFTER', 'resources'),
     ],
 
+    // The header's links by importance (owner, 2026-12-04; App\Design\D2\HeaderFit): where they do not all fit beside
+    // the logo and the language menu, the last ones move into "More" first. Nav keys (Shell::nav); unknown keys last.
+    'nav_priority' => ['practice', 'contact', 'resources', 'blog', 'about', 'cases', 'faq', 'home'],
+
     // G01–G09 are sections of P03.
     'guides' => [
         'G01' => 'unpaid-salary',

@@ -8,6 +8,7 @@ use App\Settings\IntegrationSettings;
 use App\Support\Analytics;
 use BackedEnum;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
@@ -18,7 +19,8 @@ use UnitEnum;
 
 /**
  * Integrations (docs/briefs/design2-only-black-header-ga4.md Part C2; App\Settings\IntegrationSettings): the Google
- * Analytics 4 measurement ID. Super admin only: no built-in role holds settings_integrations (App\Access\Screens), and
+ * Analytics switch (off until the client approves the Privacy Policy text; owner, 2026-12-04) and the Google Analytics 4
+ * measurement ID. Super admin only: no built-in role holds settings_integrations (App\Access\Screens), and
  * the field itself is read-only for anyone else (a custom role given the screen sees it but cannot change it).
  * Validated against App\Support\Analytics::PATTERN (^G-[A-Z0-9]{6,12}$); empty = the server setting GA4_MEASUREMENT_ID
  * (config services.ga4.id). The usual confirmed save (the confirmation says it has a data impact) and one activity log
@@ -65,6 +67,9 @@ class Integrations extends SettingsPage
             Section::make((string) __('cms_site.settings_integrations.ga4'))
                 ->description((string) __($superAdmin ? 'cms_site.settings_integrations.ga4_hint' : 'cms_site.settings_integrations.locked'))
                 ->schema([
+                    Toggle::make('ga4_enabled')->label((string) __('cms_site.settings_integrations.ga4_enabled'))
+                        ->helperText((string) __('cms_site.settings_integrations.ga4_enabled_hint'))
+                        ->disabled(! $superAdmin),
                     TextInput::make('ga4_measurement_id')->label((string) __('cms_site.settings_integrations.ga4_id'))
                         ->helperText(new HtmlString(str_replace('%env%', $env === null
                             ? e((string) __('cms_site.settings_integrations.env_empty'))
@@ -84,6 +89,9 @@ class Integrations extends SettingsPage
     public static function status(): HtmlString
     {
         $id = Analytics::measurementId();
+        if (! Analytics::enabled()) {
+            return new HtmlString(e((string) __('cms_site.settings_integrations.status_disabled')));
+        }
         if ($id === null) {
             return new HtmlString(e((string) __('cms_site.settings_integrations.status_off')));
         }
@@ -94,21 +102,27 @@ class Integrations extends SettingsPage
 
     protected function legalFields(): array
     {
-        return ['ga4_measurement_id'];
+        return ['ga4_enabled', 'ga4_measurement_id'];
     }
 
     protected function fieldLabels(): array
     {
-        return ['ga4_measurement_id' => (string) __('cms_site.settings_integrations.ga4_id')];
+        return [
+            'ga4_enabled' => (string) __('cms_site.settings_integrations.ga4_enabled'),
+            'ga4_measurement_id' => (string) __('cms_site.settings_integrations.ga4_id'),
+        ];
     }
 
     protected function formToSettings(array $data): array
     {
         $id = is_string($data['ga4_measurement_id'] ?? null) ? trim($data['ga4_measurement_id']) : null;
+        $enabled = (bool) ($data['ga4_enabled'] ?? false);
         if (! CmsAccess::superAdmin()) {
-            $id = app(IntegrationSettings::class)->ga4_measurement_id; // the ID belongs to the super admin
+            $settings = app(IntegrationSettings::class); // the switch and the ID belong to the super admin
+            $id = $settings->ga4_measurement_id;
+            $enabled = $settings->ga4_enabled;
         }
 
-        return ['ga4_measurement_id' => $id === '' ? null : $id];
+        return ['ga4_enabled' => $enabled, 'ga4_measurement_id' => $id === '' ? null : $id];
     }
 }

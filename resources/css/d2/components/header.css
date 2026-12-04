@@ -1,48 +1,45 @@
 /*
- * The header (<x-d2.shell.header>; brief §3.7, §3.8, D06, D13; the client's final changes, item 1, 2026-11-25).
+ * The header (<x-d2.shell.header>; brief §3.7, §3.8, D06, D13; the client's final changes, item 1, 2026-11-25; the
+ * owner, 2026-12-04: one row, the logo stays one line, the menu adapts).
  *
- * Black (#0B0B0C) with a 1 px #27272A line, and only the official lockup, the main navigation and the language
- * menu: no button, no search, no WhatsApp. The gold lockup sits on the black directly (no tile). Colours: labels
- * --on-dark-2 (#E4E4E7, 15.5:1), the current page and hover --on-dark (#FFFFFF) with the current page's 2 px gold
- * bar, muted controls --on-dark-3 (#A1A1AA, 7.7:1) turning white on hover, the light gold focus ring
- * (--focus-on-dark, 2 px, 2 px offset).
+ * Black (#0B0B0C) with a 1 px #27272A line, and only the logo, the main navigation and the language menu: no button,
+ * no search, no WhatsApp. Colours: labels --on-dark-2 (#E4E4E7, 15.5:1), the current page and hover --on-dark
+ * (#FFFFFF) with the current page's 2 px gold bar, muted controls --on-dark-3 (#A1A1AA, 7.7:1) turning white on
+ * hover, the light gold focus ring (--focus-on-dark, 2 px, 2 px offset).
  *
- * Heights (tokens): the masthead is --header-h-top at the top of the page (56 / 72 from 768 / 88 from 1024 px) and
- * --header-h once scrolled (56 / 64 from 768 / 72 from 1024 px). The lockup is 40 px on phones, 48 px on tablets
- * and 56 px from 1024 px, where it eases to 48 px in the compact bar (a scale, 200 ms; reduced motion: at once).
+ * One row at every width and zoom. Heights (tokens): --header-h-top at the top of the page (64 / 80 from 768 px) and
+ * --header-h once scrolled (56 / 64 from 768 px), by scrolling itself: the header is sticky at --header-h minus
+ * --header-h-top, so the masthead's spare height scrolls away; the bar is sticky inside it at half that height, so
+ * it stays centred. modules/header.js sets .is-scrolled once the masthead has reached the compact bar. No animated
+ * height, no layout shift. The logo keeps its size (40 px; on phones as large as the bar allows).
  *
- * Scrolling, with no animated height and no layout shift: the header is sticky at --header-h minus --header-h-top
- * (-16 px on desktop), so the masthead's spare height scrolls away and the visible part becomes the compact bar; the
- * bar itself is sticky inside the masthead at half the spare height, so it stays centred. modules/header.js sets
- * .is-scrolled once the masthead has reached the compact bar.
+ * The bar: the logo with 16 px of clear space (start), the links at the end, the language menu, the menu button.
+ * From 768 px the links show; the ones that do not fit beside the logo and the language menu move into "More"
+ * (priority+; App\Design\D2\HeaderFit writes the answer for every width before the first paint, header.js keeps it):
+ *   .is-over (a link)   in "More", hidden in the row; .is-over (a "More" entry) shown in the list
+ *   .has-more           "More" shows
+ *   .is-nav-collapsed   fewer than two links fit: no links, the menu button (the menu sheet)
+ *   .is-fitted          header.js measured; the server's container queries step aside
+ *   .is-measuring       header.js reads every link's width (all shown, within one frame)
+ * Phones (under 768 px): the logo and the menu button only; the language menu is in the menu sheet.
  *
- * The seven labels (from 1024 px) are measured by header.js with the real fonts:
- *   .is-inline   they fit in the bar between the lockup and the language menu: the row leaves the flow and rides in
- *                the bar, at its end (English and Arabic in wide windows, at the top of the page and scrolled; or only
- *                once scrolled, where the smaller lockup leaves room).
- *   (neither)    at the top of the page where they do not fit: their own 48 px black row under the masthead.
- *   .is-tucked   scrolled, where they do not fit the bar either (Russian; narrower windows): the row slides under
- *                the masthead and the menu button appears at the end of the bar.
- *   .is-lifted   the row left the flow only because of scrolling: the same height as margin keeps the page in place.
- *   .is-nav-collapsed  the row would overflow even on its own (other fonts, a larger text size): the menu button.
- *   .is-mast-tight     the lockup and the tools do not fit a very narrow bar: the language menu moves to the menu
- *                      sheet (the lockup always shows in full).
- *
- * Overlays hang from the header's bottom line, never over the navigation row: the mega menu (megamenu.css, white
- * panel) and the language list (--lang-drop below; langmenu.css).
+ * Overlays hang 8 px under the header's bottom line: the mega menu (megamenu.css, white panel, the page's width), the
+ * language list and the "More" list (popover.css), from --nav-line-h: the masthead at the top, the bar once scrolled.
  */
 @layer components {
   .d2-header {
-    --mast-h: var(--header-h-top);   /* masthead at the top of the page: 56 / 72 / 88 */
-    --bar-h: var(--header-h);        /* the compact bar: 56 / 64 / 72 */
-    --navrow-h: var(--s-12);         /* navigation row: 48 */
-    --nav-pad: var(--s-3);           /* half the space between two labels: 12 */
+    --mast-h: var(--header-h-top);   /* masthead at the top of the page: 64 / 80 */
+    --bar-h: var(--header-h);        /* the compact bar: 56 / 64 */
+    --nav-line-h: var(--mast-h);     /* the band whose bottom line is the header's: the masthead, the bar once scrolled */
+    --nav-pad: var(--s-3);           /* half the space between two labels: 12 (24 between them) */
     --nav-link-h: var(--target);     /* a label's target: 44, 48 on touch screens */
     --lang-h: var(--target);         /* the language trigger's height: 44 (48 on touch) */
-    --lockup-scale: 1;               /* the compact bar from 1024 px: --lockup-compact */
-    --lockup-compact: 0.7857;        /* two lines: 44 / 56; one line: 36 / 40 (set with its media query, <x-d2.logo>) */
-    --tools-w: 0px;                  /* header.js: the tools' width (the inline row ends before them) */
+    --menu-w: var(--target);         /* the menu button: 44 (48 on touch) */
     --focus-color: var(--focus-on-dark);
+
+    /* The overlays' tops: the language list (langmenu.css) and the mega menu's window (megamenu.css). */
+    --lang-drop: calc((var(--nav-line-h) - var(--lang-h)) / 2 + var(--s-2));
+    --mega-top: calc(var(--nav-line-h) + var(--s-2));
 
     container: d2-header / inline-size;
     position: sticky;
@@ -50,10 +47,21 @@
     z-index: var(--z-header);
   }
 
-  /* The header is wider than the page (owner, 2026-12-03): its bar and its navigation row hold up to 1440 px of content
-     (the page keeps 1200), with 40 px side padding from 1440 px windows (32 below), so the one-line logo fits beside
-     the full menu (App\Design\D2\Logo::oneLineFrom). The mega menu keeps the page's width (megamenu.css). */
-  .d2-header :is(.d2-header__bar, .d2-nav) {
+  .d2-header.is-scrolled {
+    --nav-line-h: var(--bar-h);
+  }
+
+  @media (pointer: coarse) {
+    .d2-header {
+      --nav-link-h: var(--target-touch);
+      --lang-h: var(--target-touch);
+      --menu-w: var(--target-touch);
+    }
+  }
+
+  /* The header is wider than the page (owner, 2026-12-03): up to 1440 px of content (the page keeps 1200), with 40 px
+     side padding from 1440 px windows (32 below). The mega menu keeps the page's width (megamenu.css). */
+  .d2-header .d2-header__bar {
     max-inline-size: calc(var(--container-header) + 2 * var(--pad-x));
   }
 
@@ -65,12 +73,7 @@
 
   /* ------------------------------------------------------------------ masthead */
   .d2-header__mast {
-    --brand-h: 40px;                 /* the logo's height (web v2): two lines 40 on phones, 56 from 768 px; one line 40 */
-    --row-below: 0px;                /* the navigation row under the masthead while it shows (the language drop) */
-
-    /* The language list (langmenu.css) hangs 8 px under the header's bottom line (the row's, while the row shows),
-       never over the navigation row: from the trigger's bottom, half the masthead's spare height, then the row. */
-    --lang-drop: calc((var(--mast-h) - var(--lang-h)) / 2 + var(--row-below) + var(--s-2));
+    --brand-h: 40px;                 /* the one-line logo: 40 px (15.4 px letters); phones below */
 
     position: relative;
     z-index: 1;
@@ -88,6 +91,7 @@
     }
   }
 
+  /* The containing block of the mega menu (a sticky box is positioned): it spans the bar's content. */
   .d2-header__bar {
     position: sticky;
     inset-block-start: calc((var(--mast-h) - var(--bar-h)) / 2);
@@ -97,13 +101,17 @@
     block-size: var(--bar-h);
   }
 
+  /* The logo, then the free space: the links and the tools sit at the end. 16 px more than the bar's gap: 32 px of
+     clear space before the first label (twice the logo's letters). */
   .d2-header__start {
     display: flex;
     flex: none;
     align-items: center;
+    margin-inline-end: auto;
+    padding-inline-end: var(--s-4);
   }
 
-  /* ------------------------------------------------------------------ brand: the official lockup, always in full */
+  /* ------------------------------------------------------------------ brand: the logo, always in full */
   .d2-brand {
     display: flex;
     flex: none;
@@ -113,27 +121,15 @@
   }
 
   @media (pointer: coarse) {
-    .d2-header {
-      --nav-link-h: var(--target-touch);
-      --lang-h: var(--target-touch);
-    }
-
     .d2-brand {
       min-block-size: var(--target-touch);
     }
   }
 
-  /* Never squeezed (the reset's max-inline-size would clamp the image to the link). From 1024 px it eases to
-     48 px in the compact bar: a scale from its start edge, so it never leaves its place. */
+  /* Never squeezed (the reset's max-inline-size would clamp the image to the link); the same size scrolled. */
   .d2-brand__lockup {
     display: block;
     max-inline-size: none;
-    transform-origin: left center;
-    scale: var(--lockup-scale);
-
-    &:dir(rtl) {
-      transform-origin: right center;
-    }
 
     img {
       display: block;
@@ -143,19 +139,12 @@
     }
   }
 
-  @media (width >= 1024px) {
-    .d2-header.is-scrolled {
-      --lockup-scale: var(--lockup-compact);
-    }
-  }
-
   /* ------------------------------------------------------------------ tools: the language menu, the menu button */
   .d2-header__tools {
     display: flex;
     flex: none;
     gap: var(--s-2);
     align-items: center;
-    margin-inline-start: auto;
   }
 
   /* The language trigger on black: muted at rest, white on hover and while open (langmenu.css draws it on light). */
@@ -170,54 +159,23 @@
   }
 
   /* The menu button on black (variant night, with its dark wash and white hover): no fill and no edge, muted at rest
-     like the other controls. */
+     like the other controls. From 768 px only where the links collapse. */
   .d2-header .icon-btn.d2-header__menu {
     --btn-bg: transparent;
     --btn-edge: transparent;
     --btn-fg: var(--on-dark-3);
   }
 
-  /* A very narrow bar (header.js): the language menu moves to the menu sheet; the lockup keeps its full size. */
-  .d2-header.is-mast-tight .d2-header__lang {
-    display: none;
-  }
-
-  /* Compact, the language list hangs from the bar (the row has left the flow: inline or tucked away). */
-  .d2-header.is-scrolled .d2-header__mast {
-    --lang-drop: calc((var(--bar-h) - var(--lang-h)) / 2 + var(--s-2));
-  }
-
-  /* ------------------------------------------------------------------ navigation row */
-  .d2-header__navrow {
-    --nav-line-h: var(--navrow-h);   /* the band whose bottom line carries the current label's bar */
-    --mega-top: calc(var(--mast-h) + var(--navrow-h) + var(--s-2));   /* the open mega menu's top in the window */
-
-    position: relative;
-    display: none;
-    background: var(--dark);
-
-    &::after {
-      position: absolute;
-      inset-inline: 0;
-      inset-block-end: 0;
-      block-size: var(--line-w);
-      content: "";
-      background: var(--line-on-dark);
-    }
-  }
-
-  /* The container the mega menu spans (its content box). */
+  /* ------------------------------------------------------------------ navigation: one row, priority+ */
   .d2-nav {
-    position: relative;
+    display: flex;
+    flex: none;
   }
 
   .d2-nav__list {
     display: flex;
+    flex-wrap: nowrap;
     align-items: center;
-    block-size: var(--navrow-h);
-
-    /* In its own row the first label's text starts on the container's edge, under the lockup's edge. */
-    margin-inline-start: calc(-1 * var(--nav-pad));
     list-style: none;
   }
 
@@ -260,7 +218,7 @@
     }
   }
 
-  .d2-nav__toggle[aria-expanded="true"] {
+  :is(.d2-nav__toggle, .d2-nav__more-toggle)[aria-expanded="true"] {
     color: var(--on-dark);
   }
 
@@ -273,239 +231,112 @@
   }
 
   .d2-nav__link:hover .d2-nav__chev,
-  .d2-nav__toggle[aria-expanded="true"] .d2-nav__chev {
+  :is(.d2-nav__toggle, .d2-nav__more-toggle)[aria-expanded="true"] .d2-nav__chev {
     color: var(--on-dark);
   }
 
-  .d2-nav__toggle[aria-expanded="true"] .d2-nav__chev {
+  :is(.d2-nav__toggle, .d2-nav__more-toggle)[aria-expanded="true"] .d2-nav__chev {
     rotate: 180deg;
   }
 
-  /* Without JavaScript, Practice Areas is a plain link to the Practice Areas page: no menu chevron. */
-  .no-js .d2-nav__item--mega .d2-nav__chev {
+  /* Without JavaScript, Practice Areas and "More" are plain links (the Practice Areas page, the footer navigation). */
+  .no-js :is(.d2-nav__item--mega, .d2-nav__more) .d2-nav__chev {
     display: none;
   }
 
+  /* Priority+: a link in "More" leaves the row; its entry in the list shows. */
+  .d2-nav__item.is-over {
+    display: none;
+  }
+
+  .d2-nav__item.d2-nav__more {
+    position: relative;
+    display: none;
+  }
+
+  .d2-header.has-more .d2-nav__item.d2-nav__more,
+  .d2-header.is-measuring .d2-nav__item.d2-nav__more {
+    display: flex;
+  }
+
+  .d2-more__item {
+    display: none;
+  }
+
+  .d2-more__item.is-over {
+    display: block;
+  }
+
+  /* "More" holding the current page (a link in its list): white, with the current page's gold bar under it. */
+  .d2-nav__more:has(.d2-more__item.is-over > [aria-current]) {
+    --more-current: 1;
+  }
+
+  .d2-nav__more-toggle::after {
+    position: absolute;
+    inset-inline: var(--nav-pad);
+    inset-block-end: calc((var(--nav-link-h) - var(--nav-line-h)) / 2);
+    block-size: calc(2 * var(--line-w));
+    content: "";
+    background: var(--gold);
+    opacity: var(--more-current, 0);
+  }
+
+  .d2-nav__more:has(.d2-more__item.is-over > [aria-current]) .d2-nav__more-toggle {
+    color: var(--on-dark);
+  }
+
+  /* The "More" list hangs under its toggle's end edge, 8 px below the header's bottom line. */
+  .d2-more__panel {
+    inset-block-start: calc(100% + (var(--nav-line-h) - var(--nav-link-h)) / 2 + var(--s-2));
+  }
+
+  /* The menu button: phones, and wherever fewer than two links fit (header.js; HeaderFit before the first paint). */
+  .d2-header.is-nav-collapsed {
+    .d2-nav {
+      display: none;
+    }
+
+    .d2-header__menu--end {
+      display: inline-flex;
+    }
+  }
+
   /* ------------------------------------------------------------------ below 48rem (768): phones */
-  /* At least 8 px between the lockup and the tools and 4 px between the language menu and the menu button, so the
-     language menu (flag, name, chevron; item 18) keeps its place in the bar from 375 px in every language (Arabic
-     from 360 px); narrower, header.js moves it to the menu sheet (.is-mast-tight). */
+  /* The logo and the menu button: the links and the language menu are in the menu sheet. The logo is as large as
+     the bar allows beside the button and an 8 px gap (the button's own 12 px around its icon add to the clear space),
+     at most 40 px; from 384 px windows that keeps its letters at least 12 px tall. Under 384 px: two lines, 40 px. */
   @container d2-header (width < 48rem) {
-    /* 16 px: more than the logo's letters are tall (12 px at 40 px), its clear space. */
     .d2-header__bar {
-      gap: var(--s-4);
+      gap: var(--s-2);
     }
 
-    .d2-header__tools {
-      gap: var(--s-1);
+    .d2-header__start {
+      padding-inline-end: 0;
     }
-  }
 
-  /* ------------------------------------------------------------------ 48rem+ (768): tablets */
-  @container d2-header (width >= 48rem) {
-    /* The 72 px masthead takes the 56 px two-line logo (letters 17 px tall). */
+    /* (.d2-header: langmenu.css, loaded later, gives .langmenu its display.) */
+    .d2-nav,
+    .d2-header .d2-header__lang {
+      display: none;
+    }
+
+    /* 40 / 367: the one-line logo's height for its width (public/images/brand/v2/manifest.json). */
     .d2-header__mast {
-      --brand-h: 56px;
+      --brand-h: min(40px, (100cqi - 2 * var(--pad-x) - var(--menu-w) - var(--s-2)) * 40 / 367);
     }
   }
 
-  /* ------------------------------------------------------------------ 64rem+ (1024): the navigation row */
-  @container d2-header (width >= 64rem) {
-    .d2-header__navrow {
-      display: block;
+  @container d2-header (width < 24rem) {
+    .d2-header__mast {
+      --brand-h: 40px;
     }
+  }
 
+  @container d2-header (width >= 48rem) {
     .d2-header .d2-header__menu--end {
       display: none;
     }
-
-    /* The row under the masthead draws the header's line, not the masthead. */
-    .d2-header__mast::after {
-      opacity: 0;
-    }
-
-    .d2-header__mast {
-      --brand-h: 56px;
-      --row-below: var(--navrow-h);
-    }
-  }
-
-  /* Russian: the seven approved labels need 69rem (about 1,100 px of window) in their own row; below, the menu. */
-  @container d2-header (64rem <= width < 69rem) {
-    .d2-header__navrow:lang(ru) {
-      display: none;
-    }
-
-    .d2-header .d2-header__menu--end:lang(ru) {
-      display: inline-flex;
-    }
-
-    .d2-header__mast:lang(ru) {
-      --row-below: 0px;
-    }
-
-    .d2-header__mast:lang(ru)::after {
-      opacity: 1;
-    }
-  }
-
-  /* header.js: the row would overflow (other fonts, a larger text size): the menu button instead. */
-  .d2-header.is-nav-collapsed {
-    .d2-header__navrow {
-      display: none;
-    }
-
-    .d2-header__menu--end {
-      display: inline-flex;
-    }
-
-    .d2-header__mast {
-      --row-below: 0px;
-    }
-
-    .d2-header__mast::after {
-      opacity: 1;
-    }
-  }
-
-  /* ------------------------------------------------------------------ the row in the bar, or tucked away */
-  /* Out of the flow (inline or tucked): the masthead draws the header's line again. */
-  .d2-header:is(.is-inline, .is-tucked) {
-    .d2-header__navrow {
-      position: absolute;
-      inset-block-start: 100%;
-      inset-inline: 0;
-    }
-
-    .d2-header__mast {
-      --row-below: 0px;
-    }
-
-    .d2-header__mast::after {
-      opacity: 1;
-    }
-  }
-
-  /* The row left the flow because of scrolling: the same height as margin keeps everything below in place. */
-  .d2-header.is-lifted {
-    margin-block-end: var(--navrow-h);
-  }
-
-  /* Inline: the row rides in the bar, centred on it, at its end before the tools; transparent and click-through
-     except for the labels themselves, so the lockup and the tools under its box stay live. The current label's bar
-     sits on the header's line. At the top of the page it centres on the masthead; once scrolled, on the bar. */
-  .d2-header.is-inline {
-    .d2-header__navrow {
-      --nav-line-h: var(--mast-h);
-      --mega-top: calc(var(--mast-h) + var(--s-2));
-
-      z-index: 1;
-      pointer-events: none;
-      background: none;
-      translate: 0 calc(-1 * (var(--mast-h) + var(--navrow-h)) / 2);
-    }
-
-    &.is-scrolled .d2-header__navrow {
-      --nav-line-h: var(--bar-h);
-      --mega-top: calc(var(--bar-h) + var(--s-2));
-
-      translate: 0 calc(-1 * (var(--navrow-h) + (var(--bar-h) - var(--navrow-h)) / 2));
-    }
-
-    .d2-header__navrow::after {
-      opacity: 0;
-    }
-
-    /* The labels end before the tools: a spacer as wide as the tools (measured by header.js) and the bar's gap,
-       less the last label's own padding. */
-    .d2-nav__list {
-      justify-content: flex-end;
-      margin-inline-start: 0;
-
-      &::after {
-        flex: none;
-        inline-size: calc(var(--tools-w) + var(--s-4) - var(--nav-pad));
-        content: "";
-      }
-    }
-
-    .d2-nav__item {
-      pointer-events: auto;
-    }
-  }
-
-  /* Tucked: the row slides under the masthead; the menu button at the end of the bar opens the menu sheet. */
-  .d2-header.is-tucked {
-    .d2-header__navrow {
-      visibility: hidden;
-      opacity: 0;
-      translate: 0 -100%;
-    }
-
-    /* Keyboard focus inside the row keeps it on screen until focus leaves it. */
-    .d2-header__navrow:focus-within {
-      visibility: visible;
-      opacity: 1;
-      translate: none;
-    }
-
-    .d2-header__menu--end {
-      display: inline-flex;
-    }
-  }
-
-  /* Motion once the page is running (header.js adds .is-live after the first frame, so a page opened scrolled
-     does not animate into place; while header.js measures, .is-measuring holds them). Opacity and transform only;
-     reduced motion: final states at once (motion.css). */
-  .d2-header.is-live:not(.is-measuring) {
-    .d2-brand__lockup {
-      transition: scale 200ms var(--ease-out);
-    }
-
-    .d2-header__navrow {
-      transition:
-        translate var(--dur-enter) var(--ease-out),
-        opacity var(--dur-enter) var(--ease-out),
-        visibility 0s linear;
-    }
-
-    /* In the bar from the top of the page: it follows the bar's centre in step with the lockup (200 ms). */
-    &.is-inline:not(.is-lifted) .d2-header__navrow {
-      transition: translate 200ms var(--ease-out);
-    }
-
-    &.is-tucked .d2-header__navrow {
-      transition:
-        translate var(--dur-enter) var(--ease-out),
-        opacity var(--dur-enter) var(--ease-out),
-        visibility 0s linear var(--dur-enter);
-    }
-
-    /* From its own row into the bar: no slide; the labels fade in (header.js sets .is-docking for one entrance). */
-    &.is-inline.is-lifted .d2-header__navrow {
-      transition: none;
-    }
-  }
-
-  .d2-header.is-docking .d2-nav__link {
-    animation: d2-nav-dock var(--dur-enter) var(--ease-out) both;
-  }
-
-  @keyframes d2-nav-dock {
-    from {
-      opacity: 0;
-      translate: 0 var(--s-2);
-    }
-  }
-
-  @starting-style {
-    .d2-header.is-live.is-tucked .d2-header__menu--end {
-      opacity: 0;
-    }
-  }
-
-  .d2-header.is-live:not(.is-measuring) .d2-header__menu--end {
-    transition: opacity var(--dur-hover) var(--ease-out);
   }
 
   /* ------------------------------------------------------------------ keyboard focus in the sticky header */
@@ -515,14 +346,6 @@
      Shift+Tab leave the page where it is. */
   :root:has([data-d2-header]:focus-within) {
     scroll-padding-block-start: 0;
-  }
-
-  /* Without JavaScript the header never turns compact: once scrolled, the bar and the navigation row both stay
-     (120 px from 1024 px), so in-page targets keep clear of the row as well. */
-  @media (width >= 1024px) {
-    :root.no-js {
-      scroll-padding-block-start: calc(var(--header-h) + var(--s-12) + var(--s-4)); /* bar + the 48 px row + 16 */
-    }
   }
 
   /* ------------------------------------------------------------------ the mega menu's scrim (D48) */
@@ -563,10 +386,6 @@
       --mast-h: var(--bar-h);
     }
 
-    &.is-lifted {
-      margin-block-end: 0;
-    }
-
     /* The open specimen shows the whole panel (the live one stops at the window's height and scrolls). */
     .megamenu {
       max-block-size: none;
@@ -586,25 +405,14 @@
     background: var(--canvas);
   }
 
-  /* Desktop states: a frame at least 70rem (1,120 px) wide, where the seven labels fit in every language (Russian
-     from 69rem); it scrolls sideways on narrow screens (the page never does). */
+  /* Desktop states: a frame at least 80rem (1,280 px) wide; it scrolls sideways on narrow screens (the page never
+     does). */
   .d2-shell-demo__frame {
     overflow-x: auto;
     overscroll-behavior-inline: contain;
 
     > .d2-header {
-      min-inline-size: 70rem;
-    }
-  }
-
-  /* The inline compact bar needs about 78rem of header: laid out at that width and scaled to its frame (zoom = the
-     frame's width / 78rem, at most 1 and at least 0.875); narrower frames scroll it sideways. */
-  .d2-shell-demo__frame--docked {
-    container-type: inline-size;
-
-    > .d2-header {
-      min-inline-size: 78rem;
-      zoom: clamp(0.875, tan(atan2(100cqi, 78rem)), 1);
+      min-inline-size: 80rem;
     }
   }
 

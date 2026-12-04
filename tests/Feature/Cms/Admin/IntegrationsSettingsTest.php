@@ -66,9 +66,28 @@ final class IntegrationsSettingsTest extends TestCase
         $this->assertTrue(Livewire::test(Integrations::class)->assertOk()->instance()->canEdit());
     }
 
-    public function test_the_id_is_empty_by_default_validated_confirmed_and_logged(): void
+    public function test_the_confirmed_id_is_saved_with_analytics_off(): void
     {
-        $this->assertNull(app(IntegrationSettings::class)->ga4_measurement_id, 'empty until the owner confirms the ID');
+        // Owner, 2026-12-04: G-YDERNR1R8D is confirmed (Google's own setup page); Analytics stays off until the client
+        // approves the Privacy Policy text (database/settings/2026_12_04_100000_analytics_switch.php).
+        $settings = app(IntegrationSettings::class);
+        $this->assertSame('G-YDERNR1R8D', $settings->ga4_measurement_id);
+        $this->assertFalse($settings->ga4_enabled);
+        $this->assertFalse(Analytics::enabled());
+
+        $this->actingAs($this->grantRole(User::factory()->create(), Screens::SUPER_ADMIN));
+        $page = Livewire::test(Integrations::class)->assertFormSet(['ga4_enabled' => false, 'ga4_measurement_id' => 'G-YDERNR1R8D'])
+            ->assertSee('Google Analytics on')->assertSee('switched off');
+        $page->fillForm(['ga4_enabled' => true])->call('confirmSave')->assertActionMounted('saveSettings')->callMountedAction();
+        $this->assertTrue(app(IntegrationSettings::class)->refresh()->ga4_enabled);
+        $this->assertTrue(Analytics::enabled(), 'the public site reads it at once');
+        $log = Activity::query()->where('log_name', 'admin')->where('description', 'settings_integrations.update')->get();
+        $this->assertSame(['ga4_enabled' => ['old' => false, 'new' => true]], $log->last()->properties['changes']);
+    }
+
+    public function test_the_id_is_validated_confirmed_and_logged(): void
+    {
+        app(IntegrationSettings::class)->fill(['ga4_measurement_id' => null])->save();
         config(['services.ga4.id' => null]);
         $this->actingAs($this->grantRole(User::factory()->create(), Screens::SUPER_ADMIN));
 
@@ -105,7 +124,7 @@ final class IntegrationsSettingsTest extends TestCase
         $this->actingAs($this->custom(['settings_integrations.view', 'settings_integrations.update', 'dashboard.view']));
 
         $this->get(Integrations::getUrl())->assertOk()->assertSee('Only a super admin can change the integrations.');
-        Livewire::test(Integrations::class)->assertFormFieldIsDisabled('ga4_measurement_id')
+        Livewire::test(Integrations::class)->assertFormFieldIsDisabled('ga4_enabled')->assertFormFieldIsDisabled('ga4_measurement_id')
             ->fillForm(['ga4_measurement_id' => 'G-OTHER12345'])->call('confirmSave');
         $this->assertSame('G-OWNER1234', app(IntegrationSettings::class)->refresh()->ga4_measurement_id);
     }

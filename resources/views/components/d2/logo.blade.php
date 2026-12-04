@@ -12,10 +12,9 @@
     width and height of the file shown (no layout shift), the alt text "Summit Legal Consultancy", a link to the home
     page of the page language. The artwork is always left to right, also on Arabic pages (dir="ltr" on the picture);
     only its position mirrors with the page.
-      header  one line (A, 40, 36 once scrolled) from the window width where it fits beside the full menu in the 1440 px
-              header with room to spare (Logo::oneLineFrom, measured: English and Arabic on wide windows, never Russian);
-              two lines (B, 40 px on phones, 56 from 768 px; 44 once scrolled from 1024 px: header.css) below it: a media
-              query on the sources and the same query in a nonce'd <style>, so nothing is swapped by script.
+      header  one line (A, 40 px; on phones as large as the bar allows beside the menu button, at most 40: header.css)
+              from 384 px windows, at every width and zoom (the menu adapts instead: App\Design\D2\HeaderFit); two lines
+              (B, 40 px) under 384 px, where one line would drop under 12 px letters. A media query on the sources.
       footer  one line (A, 48 px, scaled down to its column where that is narrower: logo.css; letters never under 13 px);
               two lines below 360 px windows, where even that would not fit
       sheet   two lines (B, 44 px)
@@ -27,12 +26,8 @@
     $alt = Logo::ALT;
     // [media query (null = the fallback), layout, height]
     $sources = match ($context) {
-        'header' => array_values(array_filter([
-            ($from = $variant === 'two-line' ? null : ($variant === 'one-line' ? 0 : Logo::oneLineFrom(app()->getLocale(), \App\Support\Blog::visible()))) !== null
-                ? ['(min-width: '.$from.'px)', 'a', Logo::HEADER_A] : null,
-            ['(min-width: 768px)', 'b', Logo::HEADER_B],
-            [null, 'b', Logo::PHONE_B],
-        ])),
+        'header' => $variant === 'two-line' ? [[null, 'b', Logo::PHONE_B]] : ($variant === 'one-line' ? [[null, 'a', Logo::HEADER_A]]
+            : [['(min-width: '.Logo::ONE_LINE_FROM.'px)', 'a', Logo::HEADER_A], [null, 'b', Logo::PHONE_B]]),
         'footer' => $variant === 'two-line' ? [[null, 'b', 56]] : [['(min-width: 360px)', 'a', 48], [null, 'b', 48]],
         'sheet' => [[null, 'b', 44]],
         default => [[null, $variant === 'one-line' ? 'a' : 'b', (int) ($height ?? ($variant === 'one-line' ? 40 : 56))]],
@@ -41,10 +36,6 @@
     [$fw, $fh] = Logo::size($fallback[1], $fallback[2]);
     $tag = $link ? 'a' : 'span';
 @endphp
-@if ($context === 'header' && ($from ?? null) !== null)
-    {{-- The one-line logo's sizes, at the same width as its <source> (Logo::oneLineFrom). --}}
-    <style nonce="{{ Vite::cspNonce() }}">@media (min-width: {{ $from }}px){.d2-header .d2-logo img{block-size:{{ Logo::HEADER_A }}px}.d2-header{--lockup-compact:{{ round(Logo::COMPACT_A / Logo::HEADER_A, 4) }}}}</style>
-@endif
 <{{ $tag }} {{ $attributes->class(['d2-logo', 'd2-logo--'.$context]) }} @if ($link) href="{{ $href ?? SiteUrl::home() }}" @endif>
     <picture @class(['d2-logo__picture', $pictureClass]) dir="ltr">
         @foreach ($sources as [$media, $layout, $h])

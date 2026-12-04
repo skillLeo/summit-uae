@@ -11,10 +11,12 @@
  * - Esc closes and returns focus to the toggle; tabbing out or clicking outside closes.
  * - One header menu is open at a time ('d2:menu-open' on window).
  * Language links themselves are handled by modules/lang-switch.js (hash + summit_lang cookie).
+ * The header's "More" list (d2Moremenu) is the same disclosure: Enter or Space open it on its first link.
  */
 const modified = (e) => e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 
-function popover() {
+/** start: 'current' (the language menu: the page's language) or 'first' ("More": its first link). */
+function popover({ start = 'current' } = {}) {
     return {
         open: false,
 
@@ -100,7 +102,7 @@ function popover() {
                     return;
                 }
                 this.show();
-                this.$nextTick(() => this.focusOption('current'));
+                this.$nextTick(() => this.focusOption(start === 'first' ? 0 : 'current'));
             } else if (key === 'ArrowDown' || key === 'ArrowUp') {
                 e.preventDefault();
                 this.show();
@@ -138,5 +140,7 @@ function popover() {
 }
 
 export default (Alpine) => {
-    Alpine.data('d2Langmenu', popover);
+    Alpine.data('d2Langmenu', () => popover());
+    // The header's "More" (priority+, <x-d2.shell.header>): the same disclosure over the links that do not fit.
+    Alpine.data('d2Moremenu', () => popover({ start: 'first' }));
 };

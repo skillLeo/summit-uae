@@ -92,12 +92,15 @@ final class HeaderTest extends TestCase
         $this->assertFileExists(public_path("images/d2/flags/{$file}.svg"));
     }
 
-    /** brief D13 + the DOCX header note: all seven labels, Home first, in the DOCX order, never shortened or moved into "More". */
+    /**
+     * brief D13 + the DOCX header note: all seven labels, Home first, in the DOCX order, never shortened (the owner,
+     * 2026-12-04: the ones that do not fit beside the logo move into "More", in the same order).
+     */
     #[DataProvider('locales')]
     public function test_the_seven_approved_labels_in_the_docx_order(string $locale): void
     {
         $x = $this->dom($this->visit("/{$locale}/"));
-        $links = $x->query('//header[contains(@class,"d2-header")]//nav[contains(@class,"d2-nav")]/ul/li/a[contains(@class,"d2-nav__link")]');
+        $links = $x->query('//header[contains(@class,"d2-header")]//nav[contains(@class,"d2-nav")]/ul/li[@data-nav-key]/a[contains(@class,"d2-nav__link")]');
         $this->assertSame(7, $links->length);
         $hrefs = [SiteUrl::home(), SiteUrl::page('P02'), SiteUrl::page('P03'), SiteUrl::page('P04'), SiteUrl::page('P05'), SiteUrl::page('P06'), SiteUrl::contact()];
         foreach (self::NAV_KEYS as $i => $key) {
@@ -110,9 +113,10 @@ final class HeaderTest extends TestCase
         $this->assertSame(proposed('nav.main'), $this->one($x, '//header//nav[contains(@class,"d2-nav")]')->getAttribute('aria-label'));
 
         $header = $this->header($this->visit("/{$locale}/"));
-        $this->assertStringNotContainsString('d2-nav__more', $header, 'no "More" list');
+        $this->assertSame(1, substr_count($header, 'class="d2-nav__item d2-nav__more"'), 'one "More", at the end of the row');
         $this->assertStringNotContainsString('d2-nav__item--from', $header);
-        $this->assertStringContainsString('class="container d2-nav"', $header, 'the row sits on the page container');
+        $this->assertStringContainsString('<nav class="d2-nav"', $header, 'the links sit in the bar, beside the logo');
+        $this->assertStringNotContainsString('d2-header__navrow', $header, 'no second row');
     }
 
     /** The current section is marked; a service page marks Practice Areas as its section ("true"). */
@@ -128,9 +132,9 @@ final class HeaderTest extends TestCase
     }
 
     /**
-     * Web logo v2 (client, 2026-12-03; App\Design\D2\Logo): the one-line logo where it fits beside the full menu in
-     * the 1440 px header (measured: English and Arabic on wide windows), the two-line logo elsewhere, WebP and PNG at 1x to 3x with the real size of each,
-     * the alt text "Summit Legal Consultancy", a link to the home page, left to right on every page.
+     * Web logo v2 (client, 2026-12-03; the owner, 2026-12-04: the logo stays one line): the one-line logo (A, 40 px)
+     * from 384 px windows, the two-line logo (B, 40 px) under 384 px, WebP and PNG at 1x to 3x with the real size of
+     * each, the alt text "Summit Legal Consultancy", a link to the home page, left to right on every page.
      */
     #[DataProvider('locales')]
     public function test_the_brand_is_the_official_lockup_with_the_approved_name(string $locale): void
@@ -146,30 +150,21 @@ final class HeaderTest extends TestCase
         $this->assertSame('Summit Legal Consultancy', $img->getAttribute('alt'));
         $this->assertSame('high', $img->getAttribute('fetchpriority'));
         [$w, $h] = \App\Design\D2\Logo::size('b', \App\Design\D2\Logo::PHONE_B);
-        $this->assertSame([(string) $w, (string) $h], [$img->getAttribute('width'), $img->getAttribute('height')]);
+        $this->assertSame([(string) $w, (string) $h], [$img->getAttribute('width'), $img->getAttribute('height')], 'the fallback: two lines under 384 px');
         foreach (['1x', '2x', '3x'] as $density) {
             $this->assertStringContainsString(asset("images/brand/v2/logo-b-40@{$density}.v2.png")." {$density}", $img->getAttribute('srcset'));
-            $this->assertFileExists(public_path("images/brand/v2/logo-b-56@{$density}.v2.webp"));
+            $this->assertFileExists(public_path("images/brand/v2/logo-a-40@{$density}.v2.webp"));
         }
-        $source = $this->one($x, './/source[@type="image/webp"][@media="(min-width: 768px)"]', $picture);
-        $this->assertStringContainsString(asset('images/brand/v2/logo-b-56@3x.v2.webp').' 3x', $source->getAttribute('srcset'));
-        $this->assertSame((string) \App\Design\D2\Logo::size('b', 56)[0], $source->getAttribute('width'));
-        // One line (A) where it fits beside the full menu in the 1440 px header, with room to spare: English and Arabic
-        // on wide windows (laptops up to 1366 px keep two lines), never Russian.
-        foreach (['en', 'ar'] as $l) {
-            $from = \App\Design\D2\Logo::oneLineFrom($l, false);
-            $this->assertNotNull($from, "one line fits in {$l}");
-            $this->assertGreaterThan(1366, $from, "{$l}: laptops keep two lines");
-            $this->assertLessThanOrEqual(1440, $from, "{$l}: one line from 1440 px windows");
-        }
-        $this->assertNull(\App\Design\D2\Logo::oneLineFrom('ru', false), 'Russian: one line never fits beside its full menu');
-        if ($locale !== 'ru') {
-            $from = \App\Design\D2\Logo::oneLineFrom($locale, \App\Support\Blog::visible());
-            $one = $this->one($x, './/source[@type="image/webp"][@media="(min-width: '.$from.'px)"]', $picture);
-            $this->assertStringContainsString(asset('images/brand/v2/logo-a-40@2x.v2.webp').' 2x', $one->getAttribute('srcset'));
-            $this->assertSame((string) \App\Design\D2\Logo::size('a', 40)[0], $one->getAttribute('width'));
-        }
+        $sources = $x->query('.//source', $picture);
+        $this->assertSame(3, $sources->length, 'one line (WebP, PNG) from 384 px, two lines (WebP) under it; nothing else');
+        $one = $this->one($x, './/source[@type="image/webp"][@media="(min-width: 384px)"]', $picture);
+        $this->assertStringContainsString(asset('images/brand/v2/logo-a-40@3x.v2.webp').' 3x', $one->getAttribute('srcset'));
+        $this->assertSame((string) \App\Design\D2\Logo::size('a', 40)[0], $one->getAttribute('width'));
+        $this->one($x, './/source[@type="image/png"][@media="(min-width: 384px)"]', $picture);
+        $this->assertSame(384, \App\Design\D2\Logo::ONE_LINE_FROM);
+        $this->assertGreaterThanOrEqual(14, \App\Design\D2\Logo::capHeight('a', \App\Design\D2\Logo::HEADER_A), 'letters at least 14 px tall from 768 px');
         $this->assertGreaterThanOrEqual(12, \App\Design\D2\Logo::capHeight('b', \App\Design\D2\Logo::PHONE_B), 'letters at least 12 px tall');
+        $this->assertStringNotContainsString('lockup-compact', (string) file_get_contents(resource_path('css/d2/components/header.css')), 'the same size scrolled');
 
         // The full lockup always: no shield standing in for it, no subtitle under the name.
         $this->assertSame(0, $x->query('.//*[local-name()="svg"]', $brand)->length, 'no shield alone, ever');
@@ -214,16 +209,20 @@ final class HeaderTest extends TestCase
     {
         $html = $this->visit("/{$locale}/");
         $x = $this->dom($html);
-        // The bar itself (the masthead) and the navigation row's own links; the mega menu panel under Practice Areas
-        // is a page of its own and keeps its "Explore This Service" buttons.
+        // The bar itself (the masthead, with the links); the mega menu panel under Practice Areas is a page of its own
+        // and keeps its "Explore This Service" buttons.
         $mast = $this->one($x, '//header//div[contains(@class,"d2-header__mast")]');
+        $mast = $mast->cloneNode(true);
+        foreach (iterator_to_array($x->query('.//div[contains(@class,"megamenu")][@data-overlay]', $mast)) as $panel) {
+            $panel->parentNode?->removeChild($panel);
+        }
         $bar = (string) $mast->ownerDocument?->saveHTML($mast);
         foreach (['d2-header__cta', 'btn--ink', 'btn--gold', 'btn--signature', 'btn--secondary', 'btn--primary', 'data-d2-search', 'd2-search', 'wa.me', 'whatsapp', 'tel:', 'mailto:'] as $gone) {
             $this->assertStringNotContainsStringIgnoringCase($gone, $bar, "{$locale}: no {$gone} in the header bar");
         }
         $this->assertStringNotContainsString(ui('cta.request_consultation'), $bar, 'no consultation button');
         $rowLinks = $x->query('//header//ul[contains(@class,"d2-nav__list")]/li/*[self::a or self::button]');
-        $this->assertSame(7, $rowLinks->length, 'the seven navigation labels and nothing else in the row');
+        $this->assertSame(8, $rowLinks->length, 'the seven navigation labels and "More", nothing else in the row');
         foreach (['wa.me', 'tel:', 'mailto:'] as $gone) {
             $this->assertStringNotContainsString($gone, $this->header($html), "{$locale}: no {$gone} anywhere in the header");
         }
@@ -246,7 +245,79 @@ final class HeaderTest extends TestCase
     }
 
     /**
-     * Where the seven labels do not show (or tuck away once scrolled), the one menu button at the end of the bar
+     * The owner, 2026-12-04 (priority+): one row; the links that do not fit beside the logo and the language menu move
+     * into "More", the least important first; fewer than two: the menu button. "More" lists every link in the DOCX
+     * order (the hidden ones show); its label is proposed copy. Before the first paint the server writes the answer
+     * for every header width as container queries (App\Design\D2\HeaderFit, from the measured labels).
+     */
+    #[DataProvider('locales')]
+    public function test_the_links_that_do_not_fit_move_into_more(string $locale): void
+    {
+        $html = $this->visit("/{$locale}/faq/");
+        $x = $this->dom($html);
+        $list = $this->one($x, '//header//ul[contains(@class,"d2-nav__list")]');
+        $keys = [];
+        foreach ($x->query('./li[@data-nav-key]', $list) as $li) {
+            $keys[] = $li->getAttribute('data-nav-key');
+        }
+        $this->assertSame(['home', 'practice', 'resources', 'cases', 'faq', 'about', 'contact'], $keys, 'the DOCX order on screen');
+        $this->assertSame('practice contact resources about cases faq home', $list->getAttribute('data-nav-priority'));
+
+        $more = $this->one($x, './li[contains(@class,"d2-nav__more")]', $list);
+        $this->assertSame('d2Moremenu', $more->getAttribute('x-data'));
+        $toggle = $this->one($x, './a[contains(@class,"d2-nav__more-toggle")]', $more);
+        $this->assertSame('#d2-footer-nav', $toggle->getAttribute('href'), 'without JavaScript: the footer navigation');
+        $this->assertSame(d2p('shell.nav_more'), $this->text($toggle->textContent));
+        $panel = $this->one($x, './div[contains(@class,"d2-more__panel")]', $more);
+        $this->assertSame('d2-more', $panel->getAttribute('id'));
+        $this->assertTrue($panel->hasAttribute('data-overlay') && $panel->hasAttribute('hidden'));
+        $entries = $x->query('.//li[contains(@class,"d2-more__item")]', $panel);
+        $this->assertSame($keys, array_map(fn ($li) => $li->getAttribute('data-more-key'), iterator_to_array($entries)));
+        foreach ($entries as $i => $li) {
+            $this->assertSame($this->text($x->query('./li[@data-nav-key]/a', $list)->item($i)->textContent), $this->text($li->textContent), 'the same approved label');
+        }
+        $this->assertSame('page', $this->one($x, './/li[@data-more-key="faq"]/a', $panel)->getAttribute('aria-current'), 'the current page, in "More" too');
+
+        // Before the first paint: the measured answer as container queries (nonce'd, only until header.js measures).
+        $this->assertMatchesRegularExpression('#</header>\s*<style nonce="[^"]+">@container d2-header #', $html);
+        preg_match('#</header>\s*<style nonce="[^"]+">(.*?)</style>#s', $html, $style);
+        $css = $style[1];
+        $this->assertStringContainsString('.d2-header[data-d2-header]:not(.is-fitted,.is-measuring) [data-nav-key="home"]{display:none}', $css);
+        $this->assertStringContainsString('[data-more-key="home"]{display:block}', $css);
+        $this->assertStringContainsString('.d2-nav__more{display:flex}', $css);
+        $this->assertStringContainsString('.d2-nav{display:none}', $css, 'too narrow for two links: the menu button');
+        $this->assertSame($css, \App\Design\D2\HeaderFit::css($locale, \App\Design\D2\Shell::nav('primary')));
+    }
+
+    /** HeaderFit's rule (the same as header.js priorityFit) and the measurements it reads, current for every label. */
+    public function test_the_fit_rule_and_the_measured_labels(): void
+    {
+        $fit = fn (float $available) => \App\Design\D2\HeaderFit::fit(['practice' => 150, 'contact' => 100, 'resources' => 140, 'home' => 100], 80, $available);
+        $this->assertSame([['practice', 'contact', 'resources', 'home'], [], false], $fit(490), 'all fit: no "More"');
+        $this->assertSame([['practice', 'contact', 'resources', 'home'], [], false], $fit(489), '1 px of rounding slack');
+        $this->assertSame([['practice', 'contact', 'resources'], ['home'], false], $fit(488), 'the least important first');
+        $this->assertSame([['practice', 'contact'], ['resources', 'home'], false], $fit(400));
+        $this->assertSame([[], ['practice', 'contact', 'resources', 'home'], true], $fit(320), 'fewer than two: the menu button');
+        $this->assertSame(1360.0, \App\Design\D2\HeaderFit::content(1440), '40 px side padding from 1440 px');
+        $this->assertSame(1440.0, \App\Design\D2\HeaderFit::content(2560), 'at most 1440 px');
+        $this->assertSame(['practice', 'contact', 'resources', 'blog', 'about', 'cases', 'faq', 'home'], config('summit.nav_priority'));
+
+        // scripts/brand/header-measure.mjs: every label of today's menu in every language, the Blog link too.
+        $measured = \App\Design\D2\HeaderFit::measured()['locales'];
+        foreach (['en', 'ar', 'ru'] as $locale) {
+            app()->setLocale($locale);
+            foreach (\App\Design\D2\Shell::nav('primary') as $item) {
+                $this->assertSame($item['label'], $measured[$locale]['items'][$item['key']]['label'] ?? null, "{$locale}: {$item['key']} measured with today's label");
+            }
+            $this->assertSame(d2p('blog.nav'), $measured[$locale]['items']['blog']['label']);
+            $this->assertSame(d2p('shell.nav_more'), $measured[$locale]['more']['label']);
+            $this->assertSame([16.0, 24.0], [(float) $measured[$locale]['gap'], (float) $measured[$locale]['pad']]);
+            $this->assertEqualsWithDelta(\App\Design\D2\Logo::size('a', 40)[0] + 16, $measured[$locale]['start'], 0.5, 'the one-line logo and its clear space');
+        }
+    }
+
+    /**
+     * Phones, and wherever fewer than two links fit, the one menu button at the end of the bar
      * (.d2-header__menu: the QA matrix and the menu sheet find it by that class). It opens the menu sheet and is a
      * link to the footer navigation without JavaScript.
      */
@@ -391,8 +462,8 @@ final class HeaderTest extends TestCase
             $file = require lang_path("{$locale}/proposed-d2/shell.php");
             $keys ??= array_keys($file);
             $this->assertSame($keys, array_keys($file), "{$locale}: the same keys");
-            $this->assertSame(['search_placeholder', 'search_tip'], array_keys($file), "{$locale}: the header's only proposed strings");
-            foreach (['cta_short', 'nav_more', 'mega_guides', 'lang_code_en', 'lang_code_ar', 'lang_code_ru'] as $retired) {
+            $this->assertSame(['search_placeholder', 'search_tip', 'nav_more'], array_keys($file), "{$locale}: the header's only proposed strings");
+            foreach (['cta_short', 'mega_guides', 'lang_code_en', 'lang_code_ar', 'lang_code_ru'] as $retired) {
                 $this->assertArrayNotHasKey($retired, $file, "{$locale}: {$retired} retired");
             }
             $this->assertNotSame('', trim($file['search_tip']));
@@ -400,68 +471,63 @@ final class HeaderTest extends TestCase
         $this->assertSame('Search (/)', (require lang_path('en/proposed-d2/shell.php'))['search_tip']);
         $this->assertNotSame('Search (/)', (require lang_path('ar/proposed-d2/shell.php'))['search_tip'], 'a real Arabic draft');
         $this->assertNotSame('Search (/)', (require lang_path('ru/proposed-d2/shell.php'))['search_tip'], 'a real Russian draft');
+        $this->assertSame(['More', 'المزيد', 'Ещё'], array_map(fn ($l) => (require lang_path("{$l}/proposed-d2/shell.php"))['nav_more'], ['en', 'ar', 'ru']));
     }
 
-    /** The layout contract (header.css): heights from the tokens, sticky shrink, Russian fit, the scrim; overlays 16 + the overlay shadow. */
+    /** The layout contract (header.css): one row, heights from the tokens, sticky shrink, priority+, the scrim; overlays 16 + the overlay shadow. */
     public function test_the_header_layout_contract(): void
     {
         $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(resource_path('css/d2/components/header.css')));
+        $tokens = (string) file_get_contents(resource_path('css/d2/tokens.css'));
         $this->assertStringContainsString('--mast-h: var(--header-h-top);', $css);
         $this->assertStringContainsString('--bar-h: var(--header-h);', $css);
         $this->assertStringContainsString('inset-block-start: calc(var(--bar-h) - var(--mast-h));', $css, 'the masthead shrinks by scrolling');
-        $this->assertMatchesRegularExpression('/@container d2-header \(64rem <= width < 69rem\)\s*\{\s*\.d2-header__navrow:lang\(ru\)\s*\{\s*display: none;/', $css, 'Russian: the menu button until the seven fit');
+        // The owner, 2026-12-04: 80 px at the top, 64 scrolled; phones 64 / 56. One row: no navigation row at all.
+        $this->assertMatchesRegularExpression('/--header-h: 56px;.*--header-h-top: 64px;/s', $tokens);
+        $this->assertMatchesRegularExpression('/@media \(width >= 768px\)\s*\{\s*:root\s*\{[^}]*--header-h: 64px;\s*--header-h-top: 80px;/', $tokens);
+        $this->assertSame(2, substr_count($tokens, '--header-h:'), 'no other header height');
+        $this->assertDoesNotMatchRegularExpression('/navrow|is-inline|is-tucked|is-lifted|is-docking|is-mast-tight|lockup-scale/', $css, 'the second row and its states are gone');
         $this->assertStringContainsString('background: var(--scrim-menu);', $css);
         $this->assertDoesNotMatchRegularExpression('/box-shadow:(?!\s*none)/', $css, 'no shadow on the header');
 
-        // WCAG 2.5.8 and brief §3.5: 44 px targets, 48 px on touch screens (a label, the brand, the rows of both menus).
-        $this->assertMatchesRegularExpression('/@media \(pointer: coarse\)\s*\{\s*\.d2-header\s*\{\s*--nav-link-h: var\(--target-touch\);/', $css);
+        // WCAG 2.5.8 and brief §3.5: 44 px targets, 48 px on touch screens (a label, the brand, the menu button).
+        $this->assertMatchesRegularExpression('/@media \(pointer: coarse\)\s*\{\s*\.d2-header\s*\{\s*--nav-link-h: var\(--target-touch\);\s*--lang-h: var\(--target-touch\);\s*--menu-w: var\(--target-touch\);/', $css);
         $this->assertStringContainsString('block-size: var(--nav-link-h);', $css);
 
-        // D12 + the client's item 1: the language menu shows at every width, in every language (only a bar too narrow
-        // for the lockup and the tools moves it to the menu sheet: header.js, .is-mast-tight).
-        $this->assertDoesNotMatchRegularExpression('/(?<!is-mast-tight )\.d2-header__lang(:lang\(\w+\))?\s*\{\s*display: none;/', $css, 'never hidden by width or language');
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-mast-tight \.d2-header__lang\s*\{\s*display: none;/', $css);
+        // Priority+: one row that never wraps; links in "More" leave it; "More" and the collapsed menu as the state says.
+        $this->assertMatchesRegularExpression('/\.d2-nav__list\s*\{\s*display: flex;\s*flex-wrap: nowrap;/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-nav__item\.is-over\s*\{\s*display: none;/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-more__item\.is-over\s*\{\s*display: block;/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-header\.has-more \.d2-nav__item\.d2-nav__more,\s*\.d2-header\.is-measuring \.d2-nav__item\.d2-nav__more\s*\{\s*display: flex;/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-header\.is-nav-collapsed\s*\{\s*\.d2-nav\s*\{\s*display: none;\s*\}\s*\.d2-header__menu--end\s*\{\s*display: inline-flex;/', $css);
+        $this->assertStringContainsString('inset-block-start: calc(100% + (var(--nav-line-h) - var(--nav-link-h)) / 2 + var(--s-2));', $css, '"More" hangs under the header\'s line');
+
+        // Phones: the logo and the menu button; the language menu is in the menu sheet; the logo as large as fits.
+        $this->assertMatchesRegularExpression('/@container d2-header \(width < 48rem\)\s*\{.*?\.d2-nav,\s*\.d2-header \.d2-header__lang\s*\{\s*display: none;/s', $css);
+        $this->assertStringContainsString('--brand-h: min(40px, (100cqi - 2 * var(--pad-x) - var(--menu-w) - var(--s-2)) * 40 / 367);', $css);
+        $this->assertMatchesRegularExpression('/@container d2-header \(width >= 48rem\)\s*\{\s*\.d2-header \.d2-header__menu--end\s*\{\s*display: none;/', $css);
         $this->assertStringNotContainsString('d2-header__cta', $css);
 
-        // The client's item 1: black, the gold lockup straight on it, light text, the current page's gold bar, the
-        // light gold focus ring; no gradient, glass or shadow.
+        // The client's item 1: black, the gold logo straight on it, light text, the current page's gold bar on the
+        // header's line, the light gold focus ring; no gradient, glass or shadow.
         $this->assertMatchesRegularExpression('/\.d2-header__mast\s*\{[^}]*background: var\(--dark\);/', $css);
-        $this->assertMatchesRegularExpression('/\.d2-header__navrow\s*\{[^}]*background: var\(--dark\);/', $css);
-        $this->assertSame(2, substr_count($css, 'background: var(--line-on-dark);'), 'the masthead\'s and the row\'s 1 px line');
+        $this->assertSame(1, substr_count($css, 'background: var(--line-on-dark);'), 'the header\'s 1 px line');
         $this->assertMatchesRegularExpression('/\.d2-nav__link\s*\{[^}]*color: var\(--on-dark-2\);/', $css);
-        $this->assertMatchesRegularExpression('/&\[aria-current\]::after\s*\{[^}]*background: var\(--gold\);/', $css);
+        $this->assertMatchesRegularExpression('/&\[aria-current\]::after\s*\{[^}]*inset-block-end: calc\(\(var\(--nav-link-h\) - var\(--nav-line-h\)\) \/ 2\);[^}]*background: var\(--gold\);/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-header\.is-scrolled\s*\{\s*--nav-line-h: var\(--bar-h\);/', $css);
         $this->assertStringContainsString('--focus-color: var(--focus-on-dark);', $css);
         $this->assertMatchesRegularExpression('/\.d2-header \.langmenu__trigger\s*\{\s*color: var\(--on-dark-3\);/', $css);
         $this->assertDoesNotMatchRegularExpression('/gradient|backdrop-filter/', $css);
         $this->assertDoesNotMatchRegularExpression('/d2-brand__mark|is-docked|--brand-w/', $css, 'the shield and its docking spacer are gone');
-        // Web logo v2: two lines, 40 px on phones, 56 px from 768 px (the 72 and 88 px mastheads).
         $this->assertStringContainsString('block-size: var(--brand-h);', $css);
-        $this->assertMatchesRegularExpression('/@container d2-header \(width >= 48rem\)\s*\{[^@]*\.d2-header__mast\s*\{\s*--brand-h: 56px;/', $css);
-
-        // D13 + the client's item 1: the seven labels ride in the bar, at its end before the tools, where header.js
-        // measures that they fit beside the lockup (centred on the 88 px masthead at the top of the page, on the 72 px
-        // bar once scrolled), click-through except for the labels; otherwise their own row at the top of the page
-        // and, once scrolled, tucked away behind the menu button. The lockup eases from 56 to 48 px (a scale; the owner, 2026-11-25).
-        $this->assertStringContainsString('translate: 0 calc(-1 * (var(--mast-h) + var(--navrow-h)) / 2);', $css);
-        $this->assertStringContainsString('translate: 0 calc(-1 * (var(--navrow-h) + (var(--bar-h) - var(--navrow-h)) / 2));', $css);
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-inline\s*\{[^}]*\.d2-header__navrow\s*\{[^}]*z-index: 1;\s*pointer-events: none;\s*background: none;/', $css);
-        $this->assertMatchesRegularExpression('/\.d2-nav__list\s*\{\s*justify-content: flex-end;\s*margin-inline-start: 0;\s*&::after\s*\{\s*flex: none;\s*inline-size: calc\(var\(--tools-w\) \+ var\(--s-4\) - var\(--nav-pad\)\);/', $css);
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-lifted\s*\{\s*margin-block-end: var\(--navrow-h\);/', $css, 'no layout shift when the row leaves the flow by scrolling');
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-scrolled\s*\{\s*--lockup-scale: var\(--lockup-compact\);/', $css);
-        $this->assertStringContainsString('--lockup-compact: 0.7857;', $css, 'the two-line logo eases from 56 to 44 px (web logo v2)');
-        $this->assertStringContainsString('scale: var(--lockup-scale);', $css);
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-tucked\s*\{[^}]*\.d2-header__navrow\s*\{\s*visibility: hidden;\s*opacity: 0;\s*translate: 0 -100%;/', $css);
-        $this->assertMatchesRegularExpression('/\.d2-header\.is-docking \.d2-nav__link\s*\{\s*animation: d2-nav-dock var\(--dur-enter\) var\(--ease-out\) both;/', $css);
 
         // Keyboard: a control of the sticky header always sits inside the page's scroll padding, so Tab into the
         // compact bar scrolled the page to centre it; while focus is inside the live header that padding is off.
         $this->assertMatchesRegularExpression('/:root:has\(\[data-d2-header\]:focus-within\)\s*\{\s*scroll-padding-block-start: 0;/', $css);
-        // Without JavaScript the header never compacts: in-page targets keep clear of the bar and the row (112 px).
-        $this->assertMatchesRegularExpression('/@media \(width >= 1024px\)\s*\{\s*:root\.no-js\s*\{\s*scroll-padding-block-start: calc\(var\(--header-h\) \+ var\(--s-12\) \+ var\(--s-4\)\);/', $css);
 
-        // QA round 1 (axe target-size): the language list hangs under the header's bottom line, never over the row.
-        $this->assertStringContainsString('--lang-drop: calc((var(--mast-h) - var(--lang-h)) / 2 + var(--row-below) + var(--s-2));', $css);
-        $this->assertStringContainsString('--lang-drop: calc((var(--bar-h) - var(--lang-h)) / 2 + var(--s-2));', $css);
+        // The overlays hang 8 px under the header's bottom line: the masthead at the top, the bar once scrolled.
+        $this->assertStringContainsString('--lang-drop: calc((var(--nav-line-h) - var(--lang-h)) / 2 + var(--s-2));', $css);
+        $this->assertStringContainsString('--mega-top: calc(var(--nav-line-h) + var(--s-2));', $css);
         $lang = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(resource_path('css/d2/components/langmenu.css')));
         $this->assertMatchesRegularExpression('/\.d2-header \.langmenu__panel\s*\{\s*inset-block-start: calc\(100% \+ var\(--lang-drop\)\);/', $lang);
         $this->assertMatchesRegularExpression('/@media \(pointer: coarse\)\s*\{\s*\.langmenu__trigger,\s*\.langmenu__option\s*\{\s*min-block-size: var\(--target-touch\);/', $lang);
@@ -469,7 +535,9 @@ final class HeaderTest extends TestCase
         $mega = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(resource_path('css/d2/components/megamenu.css')));
         $this->assertStringContainsString('border-radius: var(--radius-overlay);', $mega);
         $this->assertStringContainsString('box-shadow: var(--shadow-overlay);', $mega);
-        $this->assertStringContainsString('inset-inline: var(--pad-x);', $mega, 'the panel spans the container');
+        $this->assertStringContainsString('inset-inline: var(--pad-x);', $mega, 'the panel spans the bar');
+        $this->assertStringContainsString('max-inline-size: var(--container);', $mega, 'at most the page\'s width');
+        $this->assertStringContainsString('inset-block-start: calc(100% + var(--s-2) + (var(--nav-line-h) - var(--bar-h)) / 2);', $mega);
         $this->assertDoesNotMatchRegularExpression('/linear-gradient|text-transform|letter-spacing:(?! var\(--ls-h3\);)|var\(--lift|font-family/', $mega, 'no gradient, capitals, label tracking (only the H3 role\'s own), lift or own font');
         // D48 + QA round 2: list | summary and button | documents, 4 / 4 / 4 in every language (Russian too: two of its
         // titles take two lines and its summary keeps a 357 px measure, not 268), never past the window; a short window
@@ -480,9 +548,6 @@ final class HeaderTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\.megamenu__body:lang\(/', $mega, 'no per-language split');
         $this->assertMatchesRegularExpression('/\.megamenu__card-title,\s*\.megamenu__summary\s*\{\s*hyphens: manual;\s*\}/', $mega);
         $this->assertStringContainsString('max-block-size: calc(100dvh - var(--mega-top) - var(--s-2));', $mega);
-        $this->assertStringContainsString('--mega-top: calc(var(--mast-h) + var(--navrow-h) + var(--s-2));', $css, 'under the row at the top of the page');
-        $this->assertStringContainsString('--mega-top: calc(var(--bar-h) + var(--s-2));', $css, 'under the bar when inline and scrolled');
-        $this->assertStringContainsString('--mega-top: calc(var(--mast-h) + var(--s-2));', $css, 'under the masthead when inline at the top');
         $this->assertMatchesRegularExpression('/&\.is-clipped\s*\{\s*mask-image: var\(--mask-fade-bottom\);/', $mega);
         $this->assertMatchesRegularExpression('/@media \(pointer: coarse\)\s*\{\s*\.megamenu__item,\s*\.megamenu__all\s*\{\s*min-block-size: var\(--target-touch\);/', $mega);
     }
@@ -491,38 +556,32 @@ final class HeaderTest extends TestCase
     public function test_the_styleguide_shows_the_header_states(): void
     {
         $html = $this->visit('/en/styleguide/');
-        foreach (['sg-top', 'sg-docked', 'sg-tucked', 'sg-mega', 'sg-lang', 'sg-collapsed'] as $prefix) {
+        foreach (['sg-top', 'sg-scrolled', 'sg-more', 'sg-mega', 'sg-lang', 'sg-collapsed'] as $prefix) {
             $this->assertStringContainsString('id="'.$prefix.'-megamenu"', $html, $prefix);
         }
         $this->assertStringNotContainsString('id="sg-search-megamenu"', $html, 'no search specimen: the header has no search');
-        $this->assertStringContainsString('d2-header d2-header--demo is-scrolled is-inline', $html);
-        $this->assertStringContainsString('d2-header d2-header--demo is-scrolled is-tucked', $html);
-        $this->assertStringContainsString('d2-header d2-header--demo is-nav-collapsed', $html);
-        $this->assertSame(1, substr_count($html, 'data-d2-header'), 'only the live header is enhanced');
+        $this->assertStringContainsString('d2-header d2-header--demo is-fitted is-scrolled', $html);
+        $this->assertStringContainsString('d2-header d2-header--demo is-fitted has-more', $html);
+        $this->assertStringContainsString('d2-header d2-header--demo is-fitted is-nav-collapsed', $html);
+        $this->assertSame(4, substr_count($html, 'data-d2-fit="'), 'header.js fits four specimens to their frames');
+        $this->assertSame(1, preg_match_all('/<header[^>]*\sdata-d2-header\s/', $html), 'only the live header is enhanced');
         $this->assertSame(1, substr_count($html, 'class="d2-scrim"'));
-
-        // Russian labels never dock beside the Russian tools: its styleguide shows the tucked bar only.
-        $ru = $this->visit('/ru/styleguide/');
-        $this->assertStringNotContainsString('id="sg-docked-megamenu"', $ru);
-        $this->assertStringContainsString('id="sg-tucked-megamenu"', $ru);
 
         // QA round 2: each header specimen's explanation is a .sg-note (on the Arabic page a left-to-right reading
         // block whose lines start on one edge), never a .sg-label, which runs flush right with a ragged left edge.
-        foreach (['en' => [$html, 7], 'ar' => [$this->visit('/ar/styleguide/'), 7], 'ru' => [$ru, 6]] as $locale => [$page, $count]) {
+        foreach (['en' => $html, 'ar' => $this->visit('/ar/styleguide/'), 'ru' => $this->visit('/ru/styleguide/')] as $locale => $page) {
             $x = $this->dom($page);
             $demos = $this->one($x, '//section[@id="sg-shell"]/div[@class="d2-shell-demos"]');
             $notes = $x->query('./div[contains(@class,"d2-shell-demo")]/p[@class="sg-note"]', $demos);
-            $this->assertSame($count, $notes->length, "{$locale}: one note per header specimen, and the rules");
+            $this->assertSame(7, $notes->length, "{$locale}: one note per header specimen, and the rules");
             $this->assertSame(0, $x->query('.//*[contains(concat(" ", @class, " "), " sg-label ")]', $demos)->length, "{$locale}: no label");
             foreach ($notes as $note) {
                 $this->assertSame($locale === 'en' ? '' : 'en', $note->getAttribute('lang'), "{$locale}: the English annotation says so");
             }
         }
 
-        // QA round 2: the docked bar needs 78rem; it is scaled to its card (zoom = the frame's width / 78rem, from 1 down
-        // to 0.875), so its approved CTA is never cut at the card's edge; the notes sit under their specimens.
         $css = (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(resource_path('css/d2/components/header.css')));
-        $this->assertMatchesRegularExpression('/\.d2-shell-demo__frame--docked\s*\{\s*container-type: inline-size;\s*> \.d2-header\s*\{\s*min-inline-size: 78rem;\s*zoom: clamp\(0\.875, tan\(atan2\(100cqi, 78rem\)\), 1\);/', $css);
+        $this->assertMatchesRegularExpression('/\.d2-shell-demo__frame\s*\{\s*overflow-x: auto;\s*overscroll-behavior-inline: contain;\s*> \.d2-header\s*\{\s*min-inline-size: 80rem;/', $css);
         $this->assertMatchesRegularExpression('/@layer pages\s*\{\s*\.d2-shell-demo > \.sg-note\s*\{\s*margin-block: 0;\s*hyphens: manual;\s*\}\s*\.d2-shell-demo > \* \+ \.sg-note\s*\{\s*margin-block-start: var\(--s-1\);/', $css);
     }
 }

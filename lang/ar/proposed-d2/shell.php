@@ -9,4 +9,7 @@ return [
     'search_placeholder' => 'ابحث في الخدمات والأدلة والأسئلة الشائعة',
 
     'search_tip' => 'بحث (/)',
+
+    // Header (owner, 2026-12-04, "priority+"): the dropdown at the end of the row holding the links that do not fit.
+    'nav_more' => 'المزيد',
 ];

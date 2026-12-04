@@ -13,7 +13,8 @@ use Throwable;
  * otherwise GA4_MEASUREMENT_ID (config services.ga4.id). It must match PATTERN; empty or invalid = no tag at all.
  *
  * The tag (resources/views/designs/d2/partials/analytics.blade.php, in the head of d2::layouts.app and the root
- * chooser) is printed only when every condition holds: the environment is production; the request matched a route
+ * chooser) is printed only when every condition holds: the switch in Settings, Integrations is on (ga4_enabled; off
+ * until the client approves the Privacy Policy text, owner 2026-12-04); the environment is production; the request matched a route
  * (an unmatched URL renders the 404 page); the page is not an error, offline or styleguide page; it is not the admin
  * (/admin, Livewire) and not a signed CMS preview (?cms_preview); nobody is signed in (every account is staff). The
  * page records its decision on the request (ATTRIBUTE), so the consent bar, the footer's Privacy Settings button and
@@ -55,10 +56,20 @@ final class Analytics
         return self::valid($id) ? $id : null;
     }
 
+    /** The switch in Settings, Integrations (off until the client approves the Privacy Policy text). */
+    public static function enabled(): bool
+    {
+        try {
+            return (bool) (content()->settings('integrations')['ga4_enabled'] ?? false);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     /** Whether this request may carry the tag at all (every condition but the ID). */
     public static function allowed(Request $request, ?string $pageKey = null): bool
     {
-        if (! app()->isProduction() || in_array($pageKey, self::EXCLUDED_PAGES, true)) {
+        if (! self::enabled() || ! app()->isProduction() || in_array($pageKey, self::EXCLUDED_PAGES, true)) {
             return false;
         }
         if ($request->route() === null || SecurityHeaders::isAdminRequest($request)) {

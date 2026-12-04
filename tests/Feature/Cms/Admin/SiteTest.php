@@ -76,8 +76,8 @@ final class SiteTest extends TestCase
     /** @return list<string> the data-nav-key of the header row's links, in order */
     private function headerKeys(string $html): array
     {
-        $this->assertSame(1, preg_match('#<nav class="container d2-nav"(.*?)</nav>#s', $html, $nav), 'the header row is rendered');
-        preg_match_all('/data-nav-key="([^"]+)"/', $nav[1], $m);
+        $this->assertSame(1, preg_match('#<nav class="d2-nav"(.*?)</nav>#s', $html, $nav), 'the header row is rendered');
+        preg_match_all('/<li[^>]*\sdata-nav-key="([^"]+)"/', $nav[1], $m);
 
         return $m[1];
     }
@@ -90,7 +90,7 @@ final class SiteTest extends TestCase
         $menu = NavigationMenu::query()->where('key', 'primary')->firstOrFail();
         $keys = NavigationItem::query()->where('menu_id', $menu->id)->orderBy('position')->pluck('link_key', 'id')->all();
         $before = $this->headerKeys($this->get2('/en/'));
-        $this->assertSame(['home', 'resources', 'cases', 'faq', 'about', 'contact'], $before, 'the header row (Practice Areas is the mega menu)');
+        $this->assertSame(['home', 'practice', 'resources', 'cases', 'faq', 'about', 'contact'], $before, 'the header row');
 
         $page = Livewire::test(EditNavigationMenu::class, ['record' => $menu->getRouteKey()]);
         $items = array_values($page->get('data.items'));
@@ -112,7 +112,7 @@ final class SiteTest extends TestCase
         $this->assertSame($before, $this->headerKeys($this->get2('/en/')), 'the site keeps the published order until publishing');
 
         Publisher::publish($menu);
-        $this->assertSame(['contact', 'home', 'resources', 'cases', 'faq', 'about'], $this->headerKeys($this->get2('/en/')), 'the new order on the public header (the new item is off)');
+        $this->assertSame(['contact', 'home', 'practice', 'resources', 'cases', 'faq', 'about'], $this->headerKeys($this->get2('/en/')), 'the new order on the public header (the new item is off)');
         $stored = array_intersect_key(NavigationItem::query()->where('menu_id', $menu->id)->pluck('link_key', 'id')->all(), $keys);
         ksort($stored);
         $this->assertSame($keys, $stored, 'no stored key changed');

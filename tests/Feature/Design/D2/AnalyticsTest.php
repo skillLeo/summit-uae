@@ -31,6 +31,25 @@ final class AnalyticsTest extends TestCase
         $this->seed(ContentSeeder::class);
         $this->withoutVite();
         config(['services.ga4.id' => self::ID]);
+        // The switch on, no stored ID: the environment's ID (the tests below); the switch itself: its own test.
+        app(IntegrationSettings::class)->fill(['ga4_enabled' => true, 'ga4_measurement_id' => null])->save();
+    }
+
+    /** Owner, 2026-12-04: the ID is saved, the switch keeps Analytics off until the Privacy Policy text is approved. */
+    public function test_the_switch_off_prints_nothing_whatever_the_id(): void
+    {
+        $this->production();
+        $this->assertTag($this->visit('/en/')->assertOk());
+
+        app(IntegrationSettings::class)->fill(['ga4_enabled' => false, 'ga4_measurement_id' => 'G-YDERNR1R8D'])->save();
+        $this->assertFalse(Analytics::enabled());
+        $this->assertSame('G-YDERNR1R8D', Analytics::measurementId(), 'the ID stays saved');
+        foreach (['/en/', '/ar/', '/ru/practice-areas/'] as $path) {
+            $this->assertNoTag($this->visit($path)->assertOk(), "switched off: {$path}");
+        }
+
+        app(IntegrationSettings::class)->fill(['ga4_enabled' => true])->save();
+        $this->assertTag($this->visit('/en/')->assertOk(), 'G-YDERNR1R8D');
     }
 
     private function production(): void
