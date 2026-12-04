@@ -15,13 +15,13 @@ use App\Filament\Pages\Reports;
 use App\Filament\Support\AdminBrand;
 use App\Filament\Support\AdminLocale;
 use App\Filament\Support\AdminPalette;
+use App\Filament\Support\EmailCodeAuthentication;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Models\User;
 use App\Support\MailHealth;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Auth\Pages\PasswordReset\ResetPassword;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
@@ -73,12 +73,12 @@ class AdminPanelProvider extends PanelProvider
             ->profile(EditProfile::class, isSimple: false)
             // Two-factor (brief §12.2): an authenticator app (with recovery codes) or an e-mail code; required for the super
             // admin and the admin (EnsureTwoFactor asks the roles; Filament decides at boot whether it runs at all).
-            // The e-mail code is offered only once e-mail really goes out (MailHealth::sends()): with the log mailer the
-            // code would never arrive and whoever chose it could not sign in (production, 2026-12-05).
-            ->multiFactorAuthentication(array_values(array_filter([
+            // A new e-mail set-up is offered only once e-mail really goes out (EmailCodeAuthentication; production,
+            // 2026-12-05); whoever already uses it is always asked for the code.
+            ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable()->brandName('Summit Legal Consultancy'),
-                MailHealth::sends() ? EmailAuthentication::make() : null,
-            ])), setUpRequiredAction: SetUpTwoFactor::class, isRequired: true)
+                EmailCodeAuthentication::make(),
+            ], setUpRequiredAction: SetUpTwoFactor::class, isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureTwoFactor::class)
             ->brandName(fn (): string => AdminBrand::name())
             ->brandLogo(fn () => AdminBrand::logo())

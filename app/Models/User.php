@@ -96,9 +96,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->hasAnyRole(Screens::TWO_FACTOR_ROLES);
     }
 
-    /** An e-mail code counts only while e-mail goes out (the e-mail method is not offered otherwise, AdminPanelProvider). */
     public function hasTwoFactor(): bool
     {
-        return filled($this->app_authentication_secret) || ($this->has_email_authentication === true && MailHealth::sends());
+        return filled($this->app_authentication_secret) || $this->has_email_authentication === true;
     }
 }

@@ -4,12 +4,16 @@ namespace Tests\Feature\Security;
 
 use App\Access\RoleSync;
 use App\Access\Screens;
+use App\Filament\Http\Middleware\EnsureTwoFactor;
+use App\Filament\Pages\Auth\SetUpTwoFactor;
 use App\Models\User;
+use App\Support\MailHealth;
 use Database\Seeders\ContentSeeder;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -68,10 +72,10 @@ final class TwoFactorTest extends TestCase
         $user = $this->staff(Screens::SUPER_ADMIN, false);
 
         $this->actingAs($user)->get($setUp)->assertOk()->assertSee(__('admin_shell.two_factor_setup.later'));
-        Livewire::actingAs($user)->test(\App\Filament\Pages\Auth\SetUpTwoFactor::class)
+        Livewire::actingAs($user)->test(SetUpTwoFactor::class)
             ->callAction('later')
             ->assertRedirect();
-        $this->assertTrue(session(\App\Filament\Http\Middleware\EnsureTwoFactor::SKIPPED));
+        $this->assertTrue(session(EnsureTwoFactor::SKIPPED));
         $this->actingAs($user)->get('/admin')->assertOk();
         $this->actingAs($user)->get('/admin/pages')->assertOk(); // (the requests inbox is hidden since client PDF item 7)
 
@@ -125,7 +129,7 @@ final class TwoFactorTest extends TestCase
 
     public function test_admin_passwords_need_twelve_characters_with_letters_and_digits(): void
     {
-        $rule = \Illuminate\Validation\Rules\Password::default();
+        $rule = Password::default();
         $this->assertTrue(validator(['p' => 'short1'], ['p' => [$rule]])->fails());
         $this->assertTrue(validator(['p' => 'onlylettersssss'], ['p' => [$rule]])->fails());
         $this->assertFalse(validator(['p' => 'letters-and-1234'], ['p' => [$rule]])->fails());
@@ -143,23 +147,32 @@ final class TwoFactorTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_the_email_code_is_offered_only_when_email_really_goes_out(): void
+    public function test_the_email_code_is_offered_for_a_new_set_up_only_when_email_really_goes_out(): void
     {
         // the tests' array mailer, like production's log mailer while MAIL_PASSWORD is empty: the code would never arrive
-        $this->assertFalse(\App\Support\MailHealth::sends());
-        $this->assertSame(['app'], array_keys(Filament::getPanel('admin')->getMultiFactorAuthenticationProviders()));
+        $this->assertFalse(MailHealth::sends());
+        $setUp = Filament::getSetUpRequiredMultiFactorAuthenticationUrl();
+        $app = __('filament-panels::auth/multi-factor/app/provider.management_schema.actions.label');
+        $email = __('filament-panels::auth/multi-factor/email/provider.management_schema.actions.label');
         $user = $this->staff(Screens::SUPER_ADMIN, false);
-        $user->forceFill(['has_email_authentication' => true])->save();
-        $this->assertFalse($user->refresh()->hasTwoFactor());
-        $this->actingAs($user)->get('/admin')->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
-        $this->get(Filament::getSetUpRequiredMultiFactorAuthenticationUrl())->assertOk()
-            ->assertSee(__('filament-panels::auth/multi-factor/app/provider.management_schema.actions.label'), false)
-            ->assertDontSee(__('filament-panels::auth/multi-factor/email/provider.management_schema.actions.label'), false);
+        $this->actingAs($user)->get($setUp)->assertOk()->assertSee($app, false)->assertDontSee($email, false);
 
         config(['mail.default' => 'smtp']);
-        $this->assertTrue(\App\Support\MailHealth::sends());
-        $this->assertTrue($user->hasTwoFactor());
-        config(['mail.default' => 'log']);
-        $this->assertFalse(\App\Support\MailHealth::sends());
+        $this->assertTrue(MailHealth::sends());
+        $this->actingAs($user)->get($setUp)->assertOk()->assertSee($email, false);
+    }
+
+    public function test_whoever_already_uses_email_codes_is_still_asked_for_one_when_email_is_down(): void
+    {
+        // fails closed: still enrolled, no way to the set-up page with a password alone, and the code is asked for
+        $user = $this->staff(Screens::SUPER_ADMIN, false);
+        $user->forceFill(['has_email_authentication' => true])->save();
+        $this->assertTrue($user->refresh()->hasTwoFactor());
+        $this->assertArrayHasKey('email_code', Filament::getPanel('admin')->getMultiFactorAuthenticationProviders());
+        $this->flushSession();
+        Livewire::test(Login::class)
+            ->fillForm(['email' => $user->email, 'password' => 'correct-horse-12'])
+            ->call('authenticate');
+        $this->assertGuest();
     }
 }
