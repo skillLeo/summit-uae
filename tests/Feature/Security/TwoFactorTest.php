@@ -142,4 +142,24 @@ final class TwoFactorTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_the_email_code_is_offered_only_when_email_really_goes_out(): void
+    {
+        // the tests' array mailer, like production's log mailer while MAIL_PASSWORD is empty: the code would never arrive
+        $this->assertFalse(\App\Support\MailHealth::sends());
+        $this->assertSame(['app'], array_keys(Filament::getPanel('admin')->getMultiFactorAuthenticationProviders()));
+        $user = $this->staff(Screens::SUPER_ADMIN, false);
+        $user->forceFill(['has_email_authentication' => true])->save();
+        $this->assertFalse($user->refresh()->hasTwoFactor());
+        $this->actingAs($user)->get('/admin')->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
+        $this->get(Filament::getSetUpRequiredMultiFactorAuthenticationUrl())->assertOk()
+            ->assertSee(__('filament-panels::auth/multi-factor/app/provider.management_schema.actions.label'), false)
+            ->assertDontSee(__('filament-panels::auth/multi-factor/email/provider.management_schema.actions.label'), false);
+
+        config(['mail.default' => 'smtp']);
+        $this->assertTrue(\App\Support\MailHealth::sends());
+        $this->assertTrue($user->hasTwoFactor());
+        config(['mail.default' => 'log']);
+        $this->assertFalse(\App\Support\MailHealth::sends());
+    }
 }

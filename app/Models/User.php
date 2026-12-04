@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Access\Screens;
+use App\Support\MailHealth;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
@@ -13,12 +14,14 @@ use Filament\Auth\MultiFactor\Email\Concerns\InteractsWithEmailAuthentication;
 use Filament\Auth\MultiFactor\Email\Contracts\HasEmailAuthentication;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * @property bool $is_admin only these users may open the internal admin panel (/admin)
@@ -81,9 +84,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function notify($instance): void
     {
         try {
-            app(\Illuminate\Contracts\Notifications\Dispatcher::class)->send($this, $instance);
-        } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $e) {
-            \App\Support\MailHealth::failed($e, class_basename($instance));
+            app(Dispatcher::class)->send($this, $instance);
+        } catch (TransportExceptionInterface $e) {
+            MailHealth::failed($e, class_basename($instance));
         }
     }
 
@@ -93,8 +96,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->hasAnyRole(Screens::TWO_FACTOR_ROLES);
     }
 
+    /** An e-mail code counts only while e-mail goes out (the e-mail method is not offered otherwise, AdminPanelProvider). */
     public function hasTwoFactor(): bool
     {
-        return filled($this->app_authentication_secret) || $this->has_email_authentication === true;
+        return filled($this->app_authentication_secret) || ($this->has_email_authentication === true && MailHealth::sends());
     }
 }

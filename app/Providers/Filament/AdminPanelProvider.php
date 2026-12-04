@@ -8,6 +8,7 @@ use App\Filament\Http\Middleware\PrepareAdminRequest;
 use App\Filament\Http\Middleware\SetAdminLocale;
 use App\Filament\Pages\Auth\ChangePassword;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\SetUpTwoFactor;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Reports;
@@ -16,10 +17,12 @@ use App\Filament\Support\AdminLocale;
 use App\Filament\Support\AdminPalette;
 use App\Filament\Support\InitialsAvatarProvider;
 use App\Models\User;
+use App\Support\MailHealth;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
+use Filament\Auth\Pages\PasswordReset\ResetPassword;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -70,10 +73,12 @@ class AdminPanelProvider extends PanelProvider
             ->profile(EditProfile::class, isSimple: false)
             // Two-factor (brief §12.2): an authenticator app (with recovery codes) or an e-mail code; required for the super
             // admin and the admin (EnsureTwoFactor asks the roles; Filament decides at boot whether it runs at all).
-            ->multiFactorAuthentication([
+            // The e-mail code is offered only once e-mail really goes out (MailHealth::sends()): with the log mailer the
+            // code would never arrive and whoever chose it could not sign in (production, 2026-12-05).
+            ->multiFactorAuthentication(array_values(array_filter([
                 AppAuthentication::make()->recoverable()->brandName('Summit Legal Consultancy'),
-                EmailAuthentication::make(),
-            ], setUpRequiredAction: SetUpTwoFactor::class, isRequired: true)
+                MailHealth::sends() ? EmailAuthentication::make() : null,
+            ])), setUpRequiredAction: SetUpTwoFactor::class, isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureTwoFactor::class)
             ->brandName(fn (): string => AdminBrand::name())
             ->brandLogo(fn () => AdminBrand::logo())
@@ -139,8 +144,8 @@ class AdminPanelProvider extends PanelProvider
      */
     public static function passwordResetActions(): array
     {
-        return config('mail.default') !== 'log' && config('mail.default') !== 'array'
-            ? [\App\Filament\Pages\Auth\RequestPasswordReset::class, \Filament\Auth\Pages\PasswordReset\ResetPassword::class]
+        return MailHealth::sends()
+            ? [RequestPasswordReset::class, ResetPassword::class]
             : [null, null];
     }
 

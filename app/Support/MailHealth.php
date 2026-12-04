@@ -17,6 +17,16 @@ final class MailHealth
 {
     public const KEY = 'summit.mail.last_failure';
 
+    /**
+     * Whether e-mail really goes out: a real mailer, not the log (production while MAIL_PASSWORD is empty, config/mail.php)
+     * or the tests' array. "Forgot password?" and sign-in codes by e-mail are offered only then: with the log mailer
+     * the link or the code would never arrive and the person could not sign in.
+     */
+    public static function sends(): bool
+    {
+        return ! in_array((string) config('mail.default'), ['log', 'array'], true);
+    }
+
     public static function failed(Throwable $e, string $context): void
     {
         $failure = ['at' => now()->toIso8601String(), 'context' => $context, 'reason' => self::reason($e->getMessage())];
