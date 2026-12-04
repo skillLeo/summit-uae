@@ -107,4 +107,26 @@ return [
         'later' => 'Set up later',
         'later_hint' => 'You will be asked again at your next sign-in.',
     ],
+    'change_password' => [
+        'title' => 'Choose a new password',
+        'intro' => 'You signed in with a temporary password. Choose your own password to continue.',
+        'new' => 'New password',
+        'again' => 'New password again',
+        'rules' => 'At least 12 characters, with letters and numbers.',
+        'not_same' => 'Choose a password different from the temporary one.',
+        'save' => 'Save and continue',
+    ],
+    'mail' => [
+        'warning' => 'The website could not send an e-mail (:date, Dubai time). Sign-in codes and alerts may not arrive.',
+        'reasons' => [
+            'smtp_auth_disabled' => 'Microsoft 365 has SMTP sign-in (SMTP AUTH) turned off for this mailbox: your IT contact can turn it on.',
+            'security_defaults' => 'Microsoft 365 security defaults block this kind of sign-in: your IT contact can allow it for this mailbox.',
+            'wrong_password' => 'The mailbox refused the password: please send us the current one.',
+            'from_not_allowed' => 'The mailbox may not send from this address.',
+            'no_tls' => 'The mail server did not offer a secure connection.',
+            'no_connection' => 'The mail server could not be reached.',
+            'rejected' => 'The mail server refused the message.',
+            'other' => 'Please tell us; the details are in the website log.',
+        ],
+    ],
 ];

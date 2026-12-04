@@ -306,6 +306,43 @@ final class MediaTest extends TestCase
         $this->assertStringContainsString('/images/d2/team/dr-mohamed-raouf-480.webp', $html, 'the other members keep their static files');
     }
 
+    public function test_a_photo_uploaded_for_a_pending_member_replaces_the_profile_icon_once_published(): void
+    {
+        $this->assertSame(0, Artisan::call('summit:media-import'));
+        $this->assertStringContainsString('<svg class="portrait__avatar"', $this->get('/en/about/')->assertOk()->getContent());
+
+        // the upload switches "Photo pending" off in the form (the editor may switch it back on)
+        Livewire::test(EditTeamMember::class, ['record' => 'team-sarah'])
+            ->assertFormSet(['photo_pending' => true])
+            ->fillForm(['photo' => UploadedFile::fake()->createWithContent('sarah.jpg', $this->jpegWithExif(900, 1200))])
+            ->assertFormSet(['photo_pending' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $upload = MediaFiles::teamPhoto('team-sarah');
+        $this->assertNotNull($upload);
+        $member = TeamMember::query()->findOrFail('team-sarah');
+        $this->assertFalse((bool) (Publisher::draft($member)['photo_pending'] ?? true));
+        $this->assertStringContainsString('<svg class="portrait__avatar"', $this->get('/en/about/')->getContent(), 'the live page waits for publishing');
+
+        Publisher::publish($member);
+        $html = $this->get('/en/about/')->assertOk()->getContent();
+        $this->assertStringNotContainsString('portrait__avatar', $html);
+        $this->assertStringContainsString('/storage/'.$upload->getKey().'/conversions/sarah-webp-480.webp', $html);
+        $this->assertMatchesRegularExpression('/<img class="portrait__img" src="[^"]*sarah-webp-480\.webp"[^>]*alt="Ms Sarah Zaki, Senior Legal Consultant at Summit Legal Consultancy"/s', $html);
+
+        // the photo removed again in the admin: the icon is back (no static files for her)
+        Livewire::test(EditTeamMember::class, ['record' => 'team-sarah'])
+            ->fillForm(['photo' => []])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull(MediaFiles::teamPhoto('team-sarah'));
+        Publisher::publish(TeamMember::query()->findOrFail('team-sarah'));
+        $html = $this->get('/en/about/')->assertOk()->getContent();
+        $this->assertStringContainsString('<svg class="portrait__avatar"', $html);
+        $this->assertStringNotContainsString('sarah-webp-480', $html);
+    }
+
     public function test_the_document_samples_screens_render_without_create_or_delete(): void
     {
         Livewire::test(ListDocumentSamples::class)

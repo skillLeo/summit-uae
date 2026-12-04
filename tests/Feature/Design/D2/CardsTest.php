@@ -147,26 +147,28 @@ final class CardsTest extends TestCase
                     // D43: the photo is pending: a neutral panel of the same frame, never a placeholder photo.
                     $this->assertMatchesRegularExpression('/<div class="portrait portrait--pending" data-member="'.$member['code'].'"\s+data-photo-pending="true"\s*>/', $card);
                     $this->assertStringNotContainsString('<img class="portrait__img"', $card);
-                    $this->assertMatchesRegularExpression('/<div class="portrait__panel" aria-hidden="true">/', $card);
+                    $this->assertMatchesRegularExpression('/<div class="portrait__panel">\s*<svg class="portrait__avatar" viewBox="0 0 480 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'.preg_quote(e($member['name']), '/').'" focusable="false">/u', $card);
                 }
             }
         }
     }
 
-    public function test_the_pending_panel_shows_the_initials_of_the_approved_name_in_the_sans(): void
+    public function test_the_pending_panel_shows_a_gold_profile_icon_named_in_each_language(): void
     {
-        foreach (['en' => ['S', 'Z'], 'ar' => ['س', 'ز'], 'ru' => ['С', 'З']] as $locale => $letters) {
+        foreach (['en' => 'Ms Sarah Zaki', 'ar' => 'الأستاذة سارة زكي', 'ru' => 'Сара Заки'] as $locale => $name) {
             $section = $this->section($this->homeWithTeam($locale), 'our-team');
-            preg_match('/<span class="portrait__initials">(.*?)<\/span>\s*<\/div>/s', $section, $m);
-            preg_match_all('/<span class="portrait__initial">(.+?)<\/span>/u', $m[1] ?? '', $initials);
-            $this->assertSame($letters, $initials[1], "{$locale}: initials of Ms Sarah Zaki");
+            $this->assertSame(1, substr_count($section, '<svg class="portrait__avatar"'), "{$locale}: one icon (Ms Sarah Zaki)");
+            $this->assertStringContainsString('role="img" aria-label="'.$name.'"', $section, "{$locale}: named with the approved name");
+            $this->assertStringNotContainsString('portrait__initial', $section);
+            // drawn on the shared eye line (config eye_line 35 %: no shift)
+            $this->assertStringContainsString('<g transform="translate(0 0) translate(240 210) scale(1.3) translate(-240 -210)"', $section);
         }
-        // D43: the interface sans in a neutral panel: no serif, no ring, no bronze.
+        // gold line on dark, through the tokens; the panel never mirrors (no direction-dependent rule)
         $css = (string) file_get_contents(resource_path('css/d2/components/profile.css'));
-        $this->assertSame(1, preg_match('/\.portrait__initials \{(.*?)\}/s', $css, $rule));
-        $this->assertStringContainsString('font-family: var(--font-sans);', $rule[1]);
-        $this->assertStringNotContainsString('border', $rule[1]);
-        $this->assertStringNotContainsString('bronze', $rule[1]);
+        $this->assertSame(1, preg_match('/\.portrait__panel \{(.*?)\}/s', $css, $panel));
+        $this->assertStringContainsString('background: var(--dark-3);', $panel[1]);
+        $this->assertSame(1, preg_match('/\.portrait__avatar \{(.*?)\}/s', $css, $avatar));
+        $this->assertStringContainsString('color: var(--on-dark-gold);', $avatar[1]);
         $this->assertStringNotContainsString('monogram', $css);
     }
 

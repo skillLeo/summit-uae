@@ -380,7 +380,8 @@ if (!args['no-mobile']) {
         if (result.consentShown && await accept.count()) { await accept.click(); await page.waitForTimeout(300); result.consentClosed = !(await bar.isVisible().catch(() => false)); result.cookie = (await ctx.cookies()).find((c) => c.name === 'summit_consent')?.value || null; }
         const menuBtn = page.locator('[data-menu-toggle], [aria-controls*="sheet"], .d2-header__menu-btn, button[aria-label*="enu"], button[aria-haspopup="dialog"]').first();
         if (await menuBtn.count()) { await menuBtn.click(); await page.waitForTimeout(400); result.menuOpen = await page.locator('[role="dialog"]:visible, .sheet.is-open, [data-sheet][aria-hidden="false"], dialog[open]').count() > 0; await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
-        // The language menu: in the header, or inside the menu sheet on the narrowest phones (owner decision, 360 px).
+        // The language menu: in the header, or on phones inside the menu sheet (its language row opens the language
+        // sheet; owner decision, 2026-12-04).
         const langBtn = page.locator('.langmenu__trigger').filter({ visible: true }).first();
         if (await langBtn.count()) {
             await langBtn.click(); await page.waitForTimeout(300);
@@ -388,6 +389,17 @@ if (!args['no-mobile']) {
             result.langMenu = await options.count();
             result.langLinks = await options.evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
             await page.keyboard.press('Escape');
+        } else if (await menuBtn.count()) {
+            result.langIn = 'menu sheet';
+            await menuBtn.click(); await page.waitForTimeout(400);
+            const row = page.locator('.menu-sheet__langrow').filter({ visible: true }).first();
+            if (await row.count()) {
+                await row.click(); await page.waitForTimeout(400);
+                const options = page.locator('.lang-sheet__option').filter({ visible: true });
+                result.langMenu = await options.count();
+                result.langLinks = await options.evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+            }
+            await page.keyboard.press('Escape'); await page.waitForTimeout(300);
         }
         const wa = await page.$$eval('a[href^="https://wa.me/971524666191"]', (as) => as.map((a) => ({ href: a.href, target: a.target, visible: a.getBoundingClientRect().width > 0 })));
         result.whatsapp = { links: wa.length, visible: wa.filter((a) => a.visible).length, allNewTab: wa.every((a) => a.target === '_blank'), allMessage: wa.every((a) => a.href.includes('?text=')) };

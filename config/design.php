@@ -50,9 +50,9 @@ return [
         //                  centred across (App\Design\D2\Portraits), so all faces share one eye line.
         //   focus          [x, y] in % of the photo: the midpoint between the pupils (the focal point; also the photo's
         //                  object-position).
-        //   photo_pending  true while the member has no portrait: a neutral 4:5 panel with the initials of the
-        //                  approved name in the sans is drawn instead (Ms Sarah Zaki, client question 5). A member
-        //                  whose photo files are missing gets the same panel.
+        //   photo_pending  true while the member has no portrait: a 4:5 panel on dark with a gold-line profile
+        //                  icon on the same eye line is drawn instead (Ms Sarah Zaki; the client, 2026-12-04: "like
+        //                  icon of lady"). A member whose photo files are missing gets the same panel.
         'team' => [
             'eye_line' => 35,
             'portraits' => [

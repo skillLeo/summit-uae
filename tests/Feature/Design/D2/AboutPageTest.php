@@ -168,10 +168,12 @@ final class AboutPageTest extends TestCase
         }
         $this->assertSame(1, $x->query('//section[@id="team"]//div[contains(@class,"section__head")]/following-sibling::nav[@class="about-people"]/following-sibling::div[@class="about-members"]')->length, 'head, menu, profiles');
 
-        // Sarah Zaki (D43): the "photo pending" panel with her initials until a portrait is supplied, never a placeholder photo.
+        // Sarah Zaki (D43; the owner, 2026-12-04): the "photo pending" panel with the gold profile icon, named with her
+        // approved name, until a portrait is supplied; never a placeholder photo.
         $sarah = $this->one($x, '//article[@id="team-sarah"]');
         $this->assertSame(1, $x->query('.//*[contains(@class,"portrait--pending")][@data-photo-pending="true"]', $sarah)->length);
         $this->assertSame(1, $x->query('.//*[contains(@class,"portrait__panel")]', $sarah)->length);
+        $this->assertSame(1, $x->query('.//*[local-name()="svg"][@class="portrait__avatar"][@role="img"][@aria-label="'.content()->teamMembers()[2]['name'].'"]', $sarah)->length);
         $this->assertSame(0, $x->query('.//img[contains(@class,"portrait__img")]', $sarah)->length);
         $ahmed = $this->one($x, '//article[@id="team-ahmed"]');
         $this->assertSame(1, $x->query('.//img[contains(@class,"portrait__img")][@alt]', $ahmed)->length);

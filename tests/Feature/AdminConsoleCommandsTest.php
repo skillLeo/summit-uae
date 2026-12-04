@@ -18,9 +18,10 @@ final class AdminConsoleCommandsTest extends TestCase
     {
         $this->artisan('summit:create-admin', ['email' => 'Owner@Example.com', '--name' => 'Owner', '--generate' => true])
             ->expectsOutputToContain('Created owner@example.com (super_admin)')
-            ->expectsOutputToContain('Password (shown once):')
+            ->expectsOutputToContain('Temporary password (shown once; a new one is chosen at the first sign-in):')
             ->assertSuccessful();
         $user = User::query()->where('email', 'owner@example.com')->firstOrFail();
+        $this->assertTrue($user->password_change_required, 'a generated password is temporary');
         $this->assertTrue($user->is_admin);
         $this->assertTrue($user->hasRole(Screens::SUPER_ADMIN));
         $this->assertTrue($user->canUsePanel());
@@ -45,6 +46,7 @@ final class AdminConsoleCommandsTest extends TestCase
             ->assertSuccessful();
         $user->refresh();
         $this->assertTrue(Hash::check('a-new-password-2026', $user->password));
+        $this->assertFalse($user->password_change_required, 'a typed password is not temporary');
         $this->assertNotSame('remember-me', $user->remember_token);
         $this->assertDatabaseHas('activity_log', ['event' => 'password.reset', 'subject_id' => $user->id]);
         $this->assertStringNotContainsString('a-new-password-2026', (string) \DB::table('activity_log')->where('event', 'password.reset')->value('properties'));
@@ -71,5 +73,6 @@ final class AdminConsoleCommandsTest extends TestCase
         $this->artisan('summit:reset-password', ['email' => 'admin@example.com', '--generate' => true, '--reset-two-factor' => true])
             ->expectsOutputToContain('Two-factor was reset')->assertSuccessful();
         $this->assertFalse($user->refresh()->hasTwoFactor());
+        $this->assertTrue($user->password_change_required, 'a generated password is temporary');
     }
 }

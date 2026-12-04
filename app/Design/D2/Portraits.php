@@ -7,7 +7,7 @@ namespace App\Design\D2;
  * pending" panel. Settings (the admin sets the per-photo ones in Phase 4):
  *   config design.d2.team.eye_line   the eyes' height in every frame, % from the top
  *   team_members.focal_point         [x, y], % of the photo: the midpoint between the pupils (the focal point)
- *   team_members.photo_pending       no portrait yet: <x-d2.team.portrait> draws the initials panel
+ *   team_members.photo_pending       no portrait yet: <x-d2.team.portrait> draws the profile icon
  * (the CMS columns, content()->portraits(); config design.d2.team.portraits for a member the CMS does not know)
  *
  * Placement: the photo files are 4:5, like the frame, so object-fit alone cannot move a face. The photo is scaled
@@ -64,7 +64,7 @@ final class Portraits
         return $entries;
     }
 
-    /** Whether the member's photo is flagged as pending (the initials panel is drawn even if files exist). */
+    /** Whether the member's photo is flagged as pending (the profile icon is drawn even if files exist). */
     public static function pending(string $code): bool
     {
         return self::settings($code)['pending'];

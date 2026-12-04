@@ -204,6 +204,24 @@ final class EditingTest extends TestCase
         $this->assertStringContainsString('id="'.$anchor.'"', $this->d2('/en/resources/'));
     }
 
+    public function test_restore_works_for_every_type_in_the_trash(): void
+    {
+        $this->admin();
+        foreach (\App\Content\Cms\Editing\Registry::models() as $type => $class) {
+            $record = $class::query()->first();
+            if ($record === null) {
+                continue;
+            }
+            $record->delete();
+            $page = Livewire::test(Trash::class)->filterTable('type', $type)->assertCanSeeTableRecords([$record]);
+            // the row's buttons carry the record's key (the browser sends it back; without it Restore had no record)
+            preg_match("/mountAction\\('restore', \\{\\}, JSON\\.parse\\('([^']*)'\\)\\)/", $page->html(), $m);
+            $this->assertStringContainsString('recordKey', html_entity_decode($m[1] ?? 'none'), $type.': '.($m[0] ?? 'no restore button'));
+            $page->callTableAction('restore', $record)->assertHasNoErrors();
+            $this->assertFalse($class::withTrashed()->findOrFail($record->getKey())->trashed(), $type.': restored');
+        }
+    }
+
     public function test_permanent_delete_is_restricted_to_the_super_admin(): void
     {
         $this->admin();

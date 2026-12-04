@@ -10,7 +10,8 @@ use Filament\Facades\Filament;
 /**
  * Filament's "set up two-factor" page with a "Set up later" button (owner's decision, 2026-11-12): it lets a super
  * admin or admin into the panel for this sign-in only; EnsureTwoFactor asks again after the next sign-in, because the
- * session (and its flag) is renewed when signing in.
+ * session (and its flag) is renewed when signing in. Not offered right after a temporary password was replaced
+ * (ChangePassword::FIRST_SIGN_IN): a new account sets up two-factor in its first sign-in.
  */
 class SetUpTwoFactor extends SetUpRequiredMultiFactorAuthentication
 {
@@ -34,6 +35,7 @@ class SetUpTwoFactor extends SetUpRequiredMultiFactorAuthentication
 
                 return redirect()->intended(Filament::getUrl());
             })
-            ->visible(fn (): bool => ! $this->isEnabled());
+            // Not on the first sign-in with a temporary password (the owner, 2026-12-04: the client sets up two-factor then).
+            ->visible(fn (): bool => ! $this->isEnabled() && session()->get(ChangePassword::FIRST_SIGN_IN) !== true);
     }
 }

@@ -15,8 +15,9 @@ use Illuminate\Console\Command;
  *   php artisan summit:create-admin owner@example.com --name="Owner"                 super admin, password asked twice
  *   php artisan summit:create-admin editor@example.com --name="Editor" --role=editor --generate
  *
- * is_admin is set here (never through a form), the roles exist first (App\Access\RoleSync, idempotent). A super admin
- * or admin sets up two-factor at the first sign-in. An existing address is refused: use summit:reset-password.
+ * is_admin is set here (never through a form), the roles exist first (App\Access\RoleSync, idempotent). A generated
+ * password is temporary: the first sign-in asks for a new one (users.password_change_required). A super admin or admin
+ * then sets up two-factor in the same sign-in. An existing address is refused: use summit:reset-password.
  */
 final class CreateAdminCommand extends Command
 {
@@ -61,13 +62,15 @@ final class CreateAdminCommand extends Command
             'password' => $password,
             'is_admin' => true,
             'email_verified_at' => now(),
+            // a generated password is temporary: the admin asks for a new one at the first sign-in
+            'password_change_required' => (bool) $this->option('generate'),
         ])->save();
         $user->assignRole($role);
         ActivityLogging::console('user.created', $user, ['role' => $role]);
 
         $this->info("Created {$email} ({$role}).".(in_array($role, Screens::TWO_FACTOR_ROLES, true) ? ' Two-factor is set up at the first sign-in.' : ''));
         if ($this->option('generate')) {
-            $this->line('Password (shown once): '.$password);
+            $this->line('Temporary password (shown once; a new one is chosen at the first sign-in): '.$password);
         }
 
         return self::SUCCESS;

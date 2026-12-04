@@ -13,9 +13,11 @@
     App\Design\D2\Portraits turns it into custom properties (printed once per page in a nonce'd <style>) that place
     the photo so the eyes of every portrait sit on the same line (components/profile.css). The admin sets the focal
     point per photo in Phase 4.
-    Photo pending (D43): while the member's photo_pending flag is on (Ms Sarah Zaki) or a file is missing, a neutral
-    panel of the same 4:5 size on the band shows the initials of the last two words of the approved name in the
-    interface sans (no serif, no ring), decorative (aria-hidden): never a placeholder photo, avatar or icon.
+    Photo pending (D43; the owner, 2026-12-04): while the member's photo_pending flag is on (Ms Sarah Zaki) or a file is
+    missing, a panel of the same 4:5 size on dark shows a profile icon in gold line: a generic head-and-shoulders
+    silhouette (hair to the shoulders, a jacket's lapels), no face, never a photo or a likeness. Drawn so its eye level
+    sits on the portraits' shared eye line (config design.d2.team.eye_line) at the photos' head size. It is the
+    member's picture until the photo comes: role="img", named with the member's approved name. Never mirrored in RTL.
     Uploaded photo (Phase 4, brief §8.9): a photo uploaded in the admin's Team screen (media collection "photo", custom
     property source = upload; App\Content\Cms\MediaFiles::teamPhoto()) replaces the static files: its AVIF and WebP
     conversions (4:5, 480 … 1600 px, never upscaled) are printed instead. Without an upload the output is unchanged
@@ -33,10 +35,8 @@
     $hasPortrait = $hasFiles && ! Portraits::pending($code);
     $name = trim((string) ($member['name'] ?? ''));
     $alt = trim((string) ($member['alt'] ?? '')) ?: $name;
-    // Initials: first letter of each of the last two words of the approved name ("Ms Sarah Zaki" → S Z,
-    // "الأستاذة سارة زكي" → س ز, "Сара Заки" → С З). Each letter is its own element, so Arabic letters never join.
-    $words = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-    $initials = array_map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)), array_slice($words, -2));
+    // The icon is drawn in a 480 × 600 box with its eye level at 35 % (y 210); it moves with the shared eye line.
+    $eyeShift = round((Portraits::eyeLine() - 0.35) * 600, 2);
     $css = $hasPortrait ? Portraits::css() : '';
 @endphp
 @if ($css !== '')
@@ -63,12 +63,19 @@
         </picture>
 @endif
     @else
-        <div class="portrait__panel" aria-hidden="true">
-            <span class="portrait__initials">
-                @foreach ($initials as $letter)
-                    <span class="portrait__initial">{{ $letter }}</span>
-                @endforeach
-            </span>
+        <div class="portrait__panel">
+            <svg class="portrait__avatar" viewBox="0 0 480 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="{{ $name }}" focusable="false">
+                <g transform="translate(0 {{ $eyeShift }}) translate(240 210) scale(1.3) translate(-240 -210)" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="portrait__avatar-tint" stroke="none" d="M30 640C34 490 92 424 176 400C202 392 218 370 222 340L258 340C262 370 278 392 304 400C388 424 446 490 450 640ZM186 214C186 262 208 296 240 298C272 296 294 258 294 206C296 178 282 156 262 142C226 156 196 180 186 214Z"/>
+                    <path class="portrait__avatar-hair" fill-rule="evenodd" stroke="none" d="M218 300C208 322 198 336 184 346C164 330 152 292 154 240C156 160 192 116 240 116C288 116 324 160 326 240C328 292 316 330 296 346C282 336 272 322 262 300ZM186 214C186 262 208 296 240 298C272 296 294 258 294 206C296 178 282 156 262 142C226 156 196 180 186 214Z"/>
+                    <path d="M218 300C208 322 198 336 184 346C164 330 152 292 154 240C156 160 192 116 240 116C288 116 324 160 326 240C328 292 316 330 296 346C282 336 272 322 262 300"/>
+                    <path d="M186 214C186 262 208 296 240 298C272 296 294 258 294 206C296 178 282 156 262 142C226 156 196 180 186 214"/>
+                    <path d="M224 294L222 340M256 294L258 340"/>
+                    <path d="M30 640C34 490 92 424 176 400C202 392 218 370 222 340M450 640C446 490 388 424 304 400C278 392 262 370 258 340"/>
+                    <path d="M222 346C226 370 232 380 240 382C248 380 254 370 258 346"/>
+                    <path d="M176 400C200 444 222 486 240 520C258 486 280 444 304 400"/>
+                </g>
+            </svg>
         </div>
     @endif
 </div>

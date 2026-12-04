@@ -28,7 +28,9 @@ use UnitEnum;
  */
 class Trash extends Page implements HasTable
 {
-    use InteractsWithTable;
+    use InteractsWithTable {
+        handleTableFilterUpdates as baseHandleTableFilterUpdates;
+    }
 
     protected static string|UnitEnum|null $navigationGroup = 'system';
 
@@ -119,6 +121,18 @@ class Trash extends Page implements HasTable
             ->defaultSort('deleted_at', 'desc')
             ->paginated([25, 50, 100])
             ->emptyStateHeading((string) __('cms.trash.empty'));
+    }
+
+    /**
+     * A new type in the filter: the table's model follows it. Filament keeps the model it read when the table was built
+     * (the previous type) and leaves the record key off a row's buttons whose record is of another model, so Restore and
+     * Delete permanently had no record for every type but the first one shown (found 2026-12-04).
+     */
+    protected function handleTableFilterUpdates(): void
+    {
+        $this->baseHandleTableFilterUpdates();
+        $this->getTable()->query(fn () => $this->modelClass()::onlyTrashed());
+        $this->flushCachedTableRecords();
     }
 
     /** Permanent delete: super admin only. Revisions go with the record. */

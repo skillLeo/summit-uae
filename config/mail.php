@@ -14,7 +14,12 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    // SMTP without a password yet (Microsoft 365, the owner adds MAIL_PASSWORD on the server): still the log, so
+    // nothing tries to sign in without one. `php artisan summit:mail-test` says which mailer is in use and why.
+    'default' => (env('MAIL_MAILER', 'log') === 'smtp' && blank(env('MAIL_PASSWORD'))) ? 'log' : env('MAIL_MAILER', 'log'),
+
+    // The mailer .env asks for (the default above may still be the log): for summit:mail-test.
+    'requested' => env('MAIL_MAILER', 'log'),
 
     /*
     |--------------------------------------------------------------------------
@@ -45,7 +50,10 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // never wait long for the mail server (a request that sends mail directly, such as a sign-in code)
+            'timeout' => (int) env('MAIL_TIMEOUT', 15),
+            // MAIL_ENCRYPTION=tls: STARTTLS is required (port 587, Microsoft 365); the connection is refused without it
+            'require_tls' => env('MAIL_ENCRYPTION') === 'tls',
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 

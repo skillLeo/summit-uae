@@ -87,7 +87,7 @@ return [
         'photo' => 'Uploaded photo',
         'photo_hint' => 'JPEG, PNG, WebP or AVIF, up to 10 MB, ideally 4:5 and at least 800 px wide (other shapes are cut to 4:5 from the centre). It replaces the static photo on the site as soon as you save, unless "Photo pending" is on.',
         'photo_pending' => 'Photo pending',
-        'photo_pending_hint' => 'While on, the site shows the initials panel instead of a photo. Turn it off and publish to show the photo.',
+        'photo_pending_hint' => 'While on, the site shows a gold profile icon instead of a photo. Uploading a photo turns it off; publish to show the photo.',
         'focal_hint' => 'The point between the eyes. Every portrait is placed so that this point sits on the same eye line. Saved with the draft, shown on the site after you publish.',
         'focal_empty' => 'No photo yet. Upload one and save to set the focal point on it.',
         'focal_on' => 'Shown on: :file',

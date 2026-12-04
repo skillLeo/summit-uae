@@ -11,7 +11,7 @@
 {{--
     <x-d2.team.profile :member="$member" :href="SiteUrl::target($member['code'])" level="3" />
     Team profile card (upgrade spec §5.5, §12 C8), used by the About page and the home "Our Team" block:
-      the 4:5 portrait (or the initials panel while the photo is pending: <x-d2.team.portrait>, D42, D43) ·
+      the 4:5 portrait (or the profile icon while the photo is pending: <x-d2.team.portrait>, D42, D43) ·
       approved name (heading; the card link when href is set) · approved title (role) · focus="chips": at most
       three focus chips (PROPOSED until approved; the list is named by the approved "Areas of Focus / Expertise"
       heading; D44), or focus="line": the member's approved focus line verbatim (the About DOCX's "role and

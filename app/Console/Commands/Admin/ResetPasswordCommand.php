@@ -47,7 +47,8 @@ final class ResetPasswordCommand extends Command
             return self::FAILURE;
         }
 
-        $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)]);
+        // a generated password is temporary: the next sign-in asks for a new one
+        $user->forceFill(['password' => $password, 'remember_token' => Str::random(60), 'password_change_required' => (bool) $this->option('generate')]);
         $twoFactor = (bool) $this->option('reset-two-factor');
         if ($twoFactor) {
             $user->forceFill(['app_authentication_secret' => null, 'app_authentication_recovery_codes' => null, 'has_email_authentication' => false]);
@@ -58,7 +59,7 @@ final class ResetPasswordCommand extends Command
 
         $this->info("New password set for {$user->email}.".($twoFactor ? ' Two-factor was reset: it is set up again at the next sign-in.' : ''));
         if ($this->option('generate')) {
-            $this->line('Password (shown once): '.$password);
+            $this->line('Temporary password (shown once; a new one is chosen at the next sign-in): '.$password);
         }
         if ($user->deactivated_at !== null) {
             $this->warn('This account is deactivated: it still cannot sign in.');

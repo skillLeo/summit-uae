@@ -13,7 +13,7 @@ return [
     'profile_default' => 'Default: whole-card link + nested request link',
     'profile_hover' => 'Hover (forced): the card edge turns ink and the name underlines; no lift, no zoom (Design 2.1, D05)',
     'profile_focus' => 'Keyboard focus on the card link (forced ring)',
-    'profile_pending' => 'Photo pending (D43): a neutral 4:5 panel of the same size, the initials of the approved name in the sans; no serif, no ring',
+    'profile_pending' => 'Photo pending (D43; the owner, 2026-12-04): a 4:5 panel of the same size on dark with a gold-line profile icon on the shared eye line, named with the approved name; no face, never a photo',
     'profile_static' => 'Static (About page): no link, no request link',
     'profile_wide' => 'Wide card (560 px and more): row layout, the tablet home layout; the portrait keeps its 4:5 frame',
     'profile_dir' => 'Other direction (approved copy of the other script)',

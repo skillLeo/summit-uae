@@ -3,8 +3,8 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
 use App\Access\Screens;
+use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
 use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -48,6 +48,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'is_demo' => 'boolean',
+            'password_change_required' => 'boolean',
             'last_login_at' => 'datetime',
             'deactivated_at' => 'datetime',
         ];
@@ -69,6 +70,21 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function canUsePanel(): bool
     {
         return $this->is_admin === true && $this->deactivated_at === null && $this->is_demo !== true && $this->roles->isNotEmpty();
+    }
+
+    /**
+     * Notifications sent during a request (a sign-in code, a password-reset link): a mail server that fails never breaks
+     * the page. The failure is logged and the admin shows a warning (App\Support\MailHealth); anything else is thrown.
+     *
+     * @param  mixed  $instance
+     */
+    public function notify($instance): void
+    {
+        try {
+            app(\Illuminate\Contracts\Notifications\Dispatcher::class)->send($this, $instance);
+        } catch (\Symfony\Component\Mailer\Exception\TransportExceptionInterface $e) {
+            \App\Support\MailHealth::failed($e, class_basename($instance));
+        }
     }
 
     /** Super admin and admin must use two-factor authentication (§12.2). */

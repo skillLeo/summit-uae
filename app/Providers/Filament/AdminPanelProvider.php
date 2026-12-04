@@ -2,13 +2,15 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Http\Middleware\EnsurePasswordChanged;
 use App\Filament\Http\Middleware\EnsureTwoFactor;
 use App\Filament\Http\Middleware\PrepareAdminRequest;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use App\Filament\Http\Middleware\SetAdminLocale;
+use App\Filament\Pages\Auth\ChangePassword;
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\SetUpTwoFactor;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\Reports;
 use App\Filament\Support\AdminBrand;
 use App\Filament\Support\AdminLocale;
 use App\Filament\Support\AdminPalette;
@@ -16,6 +18,8 @@ use App\Filament\Support\InitialsAvatarProvider;
 use App\Models\User;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -60,13 +64,16 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path(self::PATH)
             ->login()
+            // "Forgot password?" only once e-mail really goes out (SMTP with its password; config mail.default): with
+            // the log mailer a reset link would never arrive (summit:reset-password on the server instead).
+            ->passwordReset(...self::passwordResetActions())
             ->profile(EditProfile::class, isSimple: false)
             // Two-factor (brief §12.2): an authenticator app (with recovery codes) or an e-mail code; required for the super
             // admin and the admin (EnsureTwoFactor asks the roles; Filament decides at boot whether it runs at all).
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable()->brandName('Summit Legal Consultancy'),
                 EmailAuthentication::make(),
-            ], setUpRequiredAction: \App\Filament\Pages\Auth\SetUpTwoFactor::class, isRequired: true)
+            ], setUpRequiredAction: SetUpTwoFactor::class, isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(EnsureTwoFactor::class)
             ->brandName(fn (): string => AdminBrand::name())
             ->brandLogo(fn () => AdminBrand::logo())
@@ -91,6 +98,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.cms.scripts'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => auth()->check() ? view('filament.admin.shortcuts') : '')
             ->renderHook(PanelsRenderHook::CONTENT_START, fn () => view('filament.admin.demo-banner'))
+            ->renderHook(PanelsRenderHook::CONTENT_START, fn () => auth()->check() ? view('filament.admin.mail-warning') : '')
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => auth()->check() ? view('filament.admin.topbar') : '')
             ->navigationGroups(self::navigationGroups())
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
@@ -98,7 +106,7 @@ class AdminPanelProvider extends PanelProvider
             // Pages and widgets are listed, not discovered: the profile page is registered by ->profile().
             ->pages([
                 Dashboard::class,
-                \App\Filament\Pages\Reports::class,
+                Reports::class,
             ])
             ->widgets([])
             ->middleware([
@@ -118,7 +126,22 @@ class AdminPanelProvider extends PanelProvider
             ], isPersistent: true)
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+                // A temporary password is replaced before anything else (the two-factor set-up included).
+                EnsurePasswordChanged::class,
+            ])
+            ->authenticatedRoutes(fn () => ChangePassword::routes());
+    }
+
+    /**
+     * Filament's request and reset pages when the site really sends e-mail, else none (no "Forgot password?" link).
+     *
+     * @return array{0: class-string|null, 1: class-string|null}
+     */
+    public static function passwordResetActions(): array
+    {
+        return config('mail.default') !== 'log' && config('mail.default') !== 'array'
+            ? [\App\Filament\Pages\Auth\RequestPasswordReset::class, \Filament\Auth\Pages\PasswordReset\ResetPassword::class]
+            : [null, null];
     }
 
     /**

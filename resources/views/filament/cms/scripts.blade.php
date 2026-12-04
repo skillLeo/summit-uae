@@ -1,7 +1,8 @@
 {{--
     Admin CMS helpers (docs/briefs/design-2.1-and-admin-cms.md §8.4, §9.3), printed once at the end of every panel page:
     the visible character counter of every field with a hard limit (data-cms-limit, App\Filament\Cms\Forms\Translatable):
-    "120 / 184 characters" under the field, in the admin's language. Delegated, so fields Livewire re-renders keep it.
+    "120 / 184 characters" under the field, in the admin's language and direction (never the field's: an Arabic field in
+    an English admin read "characters 33 / 17"). Delegated, so fields Livewire re-renders keep it.
 --}}
 <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
 (() => {
@@ -14,10 +15,16 @@
             out = document.createElement('div');
             out.className = 'cms-counter';
             out.setAttribute('aria-live', 'polite');
+            // in the admin's language and direction, not the field's (an Arabic field in an English admin)
+            out.dir = document.documentElement.dir || 'ltr';
+            out.lang = document.documentElement.lang || 'en';
             input.parentElement.appendChild(out);
         }
         const count = [...(input.value || '')].length;
-        const text = template.replace('__COUNT__', String(count)).replace('__MAX__', String(max));
+        // "count / limit" always reads left to right (a left-to-right isolate), in Arabic too
+        const text = template.includes('__COUNT__ / __MAX__')
+            ? template.replace('__COUNT__ / __MAX__', '\u2066' + count + ' / ' + max + '\u2069')
+            : template.replace('__COUNT__', String(count)).replace('__MAX__', String(max));
         if (out.textContent !== text) out.textContent = text;
         const near = count >= max * 0.9;
         if (out.classList.contains('cms-counter--near') !== near) out.classList.toggle('cms-counter--near', near);

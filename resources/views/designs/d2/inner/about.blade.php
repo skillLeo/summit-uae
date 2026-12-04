@@ -17,7 +17,7 @@
       #team         "Our Team" + intro, the approved team menu (names → #team-ahmed, #team-mohamed, #team-sarah: a
                     compact jump menu of link rows, the DOCX's place for it), then one profile per member
                     (#team-…), in the DOCX order: <x-d2.team.profile focus="line" :languages="false"> (the 4:5
-                    portrait on the shared eye line, or the initials panel while the photo is pending: D42, D43;
+                    portrait on the shared eye line, or the profile icon while the photo is pending: D42, D43;
                     name, role and the approved focus line verbatim, the DOCX's "expertise descriptor"; the
                     proposed "Request a consultation with {first name}" → wizard prefill consultant=team-…), the
                     approved biography in one body size (D45), "Areas of Focus / Expertise", the approved

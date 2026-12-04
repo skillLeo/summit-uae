@@ -79,6 +79,20 @@ class AppServiceProvider extends ServiceProvider
         // A saved settings group (the settings screens, Phase 7) changes the published content cache.
         Event::listen(SettingsSaved::class, fn () => ContentCache::bump());
 
+        // E-mail health (App\Support\MailHealth): a queued e-mail that failed for good is recorded for the admin's
+        // warning; a sent e-mail clears it.
+        Event::listen(\Illuminate\Queue\Events\JobFailed::class, function (\Illuminate\Queue\Events\JobFailed $event): void {
+            $name = (string) ($event->job->payload()['displayName'] ?? '');
+            if ($event->exception instanceof \Symfony\Component\Mailer\Exception\TransportExceptionInterface || str_starts_with($name, 'App\\Mail\\') || str_contains($name, 'SendQueuedMailable')) {
+                \App\Support\MailHealth::failed($event->exception, class_basename($name));
+            }
+        });
+        Event::listen(\Illuminate\Mail\Events\MessageSent::class, function (): void {
+            if (config('mail.default') !== 'log') {
+                \App\Support\MailHealth::ok();
+            }
+        });
+
         // "Set up later" on the two-factor page lasts for one sign-in only (App\Filament\Http\Middleware\EnsureTwoFactor).
         Event::listen(\Illuminate\Auth\Events\Login::class, fn () => session()->forget(\App\Filament\Http\Middleware\EnsureTwoFactor::SKIPPED));
     }

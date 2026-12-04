@@ -23,6 +23,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
@@ -109,7 +110,15 @@ class TeamResource extends CmsResource
                     ->image()
                     ->acceptedFileTypes(MediaFiles::IMAGES)
                     ->maxSize(MediaFiles::MAX_KB)
-                    ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file, ?Model $record) => self::storePhoto($record, $file)),
+                    ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file, ?Model $record) => self::storePhoto($record, $file))
+                    // A new photo switches "Photo pending" off (the editor may switch it back on): publishing then
+                    // shows the photo in place of the profile icon.
+                    ->live()
+                    ->afterStateUpdated(function (mixed $state, Set $set): void {
+                        if (filled($state)) {
+                            $set('photo_pending', false);
+                        }
+                    }),
                 FocalPointPicker::make('focal_point')
                     ->label((string) __('cms_media.focal.label'))
                     ->helperText(fn (?Model $record) => (string) __('cms_media.team.focal_hint')
@@ -296,7 +305,7 @@ class TeamResource extends CmsResource
         return is_array($value) && is_string($value[$locale] ?? $value['en'] ?? null) ? ($value[$locale] ?? $value['en']) : null;
     }
 
-    /** uploaded | static | none (the site shows the initials panel) */
+    /** uploaded | static | none (the site shows the profile icon) */
     public static function photoStatus(TeamMember $record): string
     {
         if ((bool) Publisher::live($record)['photo_pending']) {
